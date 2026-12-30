@@ -28,11 +28,16 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2026-12-30, CHG-003)
+## Latest Verified Results (2026-12-30, CHG-005)
 
-- `assembleDebug`: **PASS**
+- `assembleDebug`: **PASS** (`31 MB` unminified debug APK)
+- `assembleRelease`: **PASS** (`1.8 MB` R8-minified + resource-shrunk APK with compiled ART profile)
 - `testDebugUnitTest`: **PASS** (11/11 — `ThemeModeTest` 4/4, `OfflineThemeRepositoryTest` 3/3, `ThemeDefaultsTest` 4/4)
-- `lintDebug`: **PASS** (0 errors, 0 warnings; 5 informational hints noted in `CHANGELOG.md`)
-- Merged manifest permission check: **PASS** (0 network permissions, 0 storage permissions)
-- ADB install & cold launch on Nokia 4.2: **PASS** (`TotalTime: 2765 ms`, pure white blank screen confirmed via screenshot, zero app exceptions in `logcat`)
-- `connectedDebugAndroidTest`: **PASS** (4/4 on Nokia 4.2 — `MainActivityTest` 2/2 in 2.416s, `ThemePreferencesDataSourceTest` 2/2 in 0.251s)
+- `connectedDebugAndroidTest`: **PASS** (5/5 on Nokia 4.2 — `MainActivityTest` 2/2, `ThemePreferencesDataSourceTest` 2/2, `DashboardScreenTest` 1/1)
+- `lintDebug`: **PASS** (0 errors, 0 warnings; 5 informational notices)
+- Cold-launch benchmark on Nokia 4.2 (Android 11, Snapdragon 439):
+  - Debug APK (`run-from-apk`, fresh install): `3,659 ms`
+  - Debug APK (`quicken`): `1,075–1,084 ms`
+  - R8 Release APK (`speed-profile`, fresh install): **`773–786 ms`**
+  - R8 Release APK (`speed` AOT): **`547 ms`**
+- Visual verification on Nokia 4.2: **PASS** (updated `Phone storage` 40% blue bar and `SD Card` 50% purple bar verified, zero app exceptions in `logcat`)

@@ -8,9 +8,9 @@ import org.junit.Test
 
 class ThemeDefaultsTest {
     @Test
-    fun lightModeUsesPureWhiteBackgroundAndSurface() {
+    fun lightModeUsesSoftCanvasAndPureWhiteCards() {
         val scheme = colorSchemeFor(ThemeMode.LIGHT)
-        assertEquals(Color(0xFFFFFFFF), scheme.background)
+        assertEquals(LightBackground, scheme.background)
         assertEquals(Color(0xFFFFFFFF), scheme.surface)
     }
 
@@ -24,10 +24,10 @@ class ThemeDefaultsTest {
     }
 
     @Test
-    fun amoledModeUsesTrueBlackBackgroundAndSurface() {
+    fun amoledModeUsesTrueBlackBackgroundWithDarkCards() {
         val scheme = colorSchemeFor(ThemeMode.AMOLED)
         assertEquals(Color(0xFF000000), scheme.background)
-        assertEquals(Color(0xFF000000), scheme.surface)
+        assertEquals(AmoledSurface, scheme.surface)
     }
 
     @Test

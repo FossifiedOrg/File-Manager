@@ -4,6 +4,83 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-005 — Update Storage & Services Card Design and Optimize App Launch
+
+- **Component:** `StorageServicesCard`, `DashboardModels`, `DashboardIcons`, `Color.kt`, `MainActivity`, `AndroidManifest.xml`, `DashboardScreenTest`
+- **Status:** Implemented and verified
+- **Description:**
+  - Updated `Storage and services` card to match `image_reference/dashboard.png`:
+    - Replaced `Cross-device services` row with notched `SD Card` volume row (`Available: 32.15 GB / 64 GB`, purple `#9152F8` `50%` capsule progress bar).
+    - Updated `Phone storage` row with outlined smartphone icon, single-line `Available: 20.01 GB / 50 GB`, and blue `#1F9CF0` `40%` capsule progress bar.
+    - Placed a single horizontal divider between the storage volume rows and `Recently deleted` (`0`).
+  - Optimized cold-launch and draw performance:
+    - Converted all glyphs in `DashboardIcons.kt` to `Modifier.drawWithCache` to eliminate per-frame `Path`/`Stroke` allocations.
+    - Guarded `MainActivity.applySystemBarStyle()` with `appliedDarkBars` to prevent redundant `enableEdgeToEdge()` calls on initial composition.
+    - Removed unused `androidx.emoji2.text.EmojiCompatInitializer` from `AndroidManifest.xml` startup provider (verified removed in merged manifest).
+    - Verified R8-minified release build (`1.8 MB` vs `31 MB` debug) and profiled cold-launch speed on Nokia 4.2 (Android 11):
+      - Baseline debug (`run-from-apk`, `debuggable=true`): `3,420–3,659 ms`
+      - Debug (`quicken` compiled): `1,075–1,084 ms`
+      - R8 release (`speed-profile`, fresh install): **`773–786 ms`** (`4.5×` faster)
+      - R8 release (`speed` AOT): **`547 ms`** (`6.4×` faster)
+- **Files modified:**
+  - `app/src/main/kotlin/org/fossified/filemanager/core/designsystem/theme/Color.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/DashboardModels.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/DashboardScreen.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/StorageServicesCard.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/DashboardIcons.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/MainActivity.kt`
+  - `app/src/main/AndroidManifest.xml`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/feature/dashboard/DashboardScreenTest.kt`
+  - `CHANGELOG.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease lintDebug --no-daemon`: **PASS** (`BUILD SUCCESSFUL`; `lintDebug` 0 errors, 0 warnings, 5 informational notices).
+  - Unit tests (`testDebugUnitTest`): **11/11 PASS**.
+  - Connected tests (`connectedDebugAndroidTest` on Nokia 4.2): **5/5 PASS** (`DashboardScreenTest` updated for `Phone storage` 40%, `SD Card` 50%, `Recently deleted`).
+  - R8 release APK (signed into scratch directory with debug keystore for local verification) installed and verified on Nokia 4.2 with zero app exceptions and visually verified screenshot.
+
+### CHG-004 — First Launched Dashboard Screen (UI Shell Only)
+
+- **Component:** `feature/dashboard`, `core/designsystem/theme`, `MainActivity`, `themes.xml`, `DashboardScreenTest`
+- **Status:** Implemented and verified
+- **Description:**
+  - Built the first launched dashboard screen modeled after `image_reference/dashboard.png` with **no functionality** (static placeholder labels/counts and no-op actions).
+  - Split the UI cleanly into modular components under `feature/dashboard/`:
+    - `DashboardScreen.kt` (scrollable `Scaffold` with bottom bar and theme previews)
+    - `DashboardModels.kt` (static UI models & `DashboardSampleData`)
+    - `components/DashboardTopBar.kt` (Search pill + Scan & Overflow icon buttons with accessibility descriptions)
+    - `components/CategoryGridCard.kt` (4×2 grid: Images, Videos, Audio, Documents, APKs, Archives, Tags, Private space)
+    - `components/QuickAccessCard.kt` (header + "All >" + WhatsApp, Telegram, Screenshots, Apps)
+    - `components/StorageServicesCard.kt` (Phone storage, Cross-device services, Recently deleted with dividers)
+    - `components/DashboardBottomBar.kt` (Recents & selected Files tab)
+    - `components/DashboardIcons.kt` (lightweight Compose `Canvas` vector glyphs; zero extra icon dependencies)
+  - Updated `core/designsystem/theme/` surface tokens (`LightBackground = #F5F5F7`, `LightSurface = #FFFFFF`, `DarkSurface = #1B1C20`, `AmoledSurface = #0F1014`, bottom bar tokens, and category hues) plus `themes.xml` launch background `#FFF5F5F7` for crisp card contrast across Light, Dark, and AMOLED.
+  - Replaced `BlankScreen` in `MainActivity` with `DashboardScreen()`.
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/DashboardScreen.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/DashboardModels.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/DashboardTopBar.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/CategoryGridCard.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/QuickAccessCard.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/StorageServicesCard.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/DashboardBottomBar.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/dashboard/components/DashboardIcons.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/feature/dashboard/DashboardScreenTest.kt`
+- **Files modified:**
+  - `app/src/main/kotlin/org/fossified/filemanager/MainActivity.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/designsystem/theme/Color.kt`, `Theme.kt`
+  - `app/src/main/res/values/themes.xml`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/designsystem/theme/ThemeDefaultsTest.kt`
+  - `CHANGELOG.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`
+- **Dependencies affected:** None (zero new dependencies; vector glyphs drawn natively with Compose `Canvas`).
+- **Architecture impact:** First vertical feature slice (`feature/dashboard/`) added per `docs/ARCHITECTURE.md`, depending solely on `core/designsystem/theme` and `core/model`.
+- **Tests performed:**
+  - `./gradlew assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon` — passed (`BUILD SUCCESSFUL`).
+  - Unit tests: **11/11 PASS** (`ThemeModeTest` 4/4, `OfflineThemeRepositoryTest` 3/3, `ThemeDefaultsTest` 4/4).
+  - Connected tests on Nokia 4.2 (Android 11): **5/5 PASS** (`MainActivityTest` 2/2, `ThemePreferencesDataSourceTest` 2/2, `DashboardScreenTest` 1/1).
+  - `lintDebug`: **0 errors, 0 warnings** (5 informational notices).
+  - Reinstalled & visually verified on Nokia 4.2 (`TotalTime: 3792 ms`, zero app exceptions).
+
 ### CHG-003 — Backend Theme Support (Light, Dark, AMOLED) & Canonical Package Layout
 
 - **Component:** `FileManagerApp`, `MainActivity`, `core/model`, `core/datastore`, `core/data`, `core/designsystem/theme`, tests

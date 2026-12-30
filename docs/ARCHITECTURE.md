@@ -69,6 +69,7 @@ File-Manager/
 │   └── testing/                              # Shared fakes, coroutine test rules, temp filesystem fixtures
 │
 ├── feature/                                  # Self-contained vertical feature slices (UI + ViewModel + State)
+│   ├── dashboard/                            # Implemented (UI shell only, no functionality): home dashboard & components
 │   ├── browser/                              # Directory listing, breadcrumbs, sort/filter, multi-select
 │   ├── operations/                           # Copy, move, rename, delete, conflict dialog, progress queue
 │   ├── search/                               # Fast cancellable offline search & metadata filters
