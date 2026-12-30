@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
 import org.fossified.filemanager.core.model.ThemeMode
-import org.fossified.filemanager.feature.dashboard.DashboardScreen
+import org.fossified.filemanager.navigation.FileManagerNavHost
 
 class MainActivity : ComponentActivity() {
     private var appliedDarkBars: Boolean? = null
@@ -20,10 +20,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applySystemBarStyle(ThemeMode.DEFAULT)
 
-        val themeRepository = (application as FileManagerApp).themeRepository
+        val app = application as FileManagerApp
 
         setContent {
-            val themeMode by themeRepository.themeMode.collectAsStateWithLifecycle(
+            val themeMode by app.themeRepository.themeMode.collectAsStateWithLifecycle(
                 initialValue = ThemeMode.DEFAULT,
             )
 
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             }
 
             FileManagerTheme(themeMode = themeMode) {
-                DashboardScreen()
+                FileManagerNavHost(storageRepository = app.storageRepository)
             }
         }
     }

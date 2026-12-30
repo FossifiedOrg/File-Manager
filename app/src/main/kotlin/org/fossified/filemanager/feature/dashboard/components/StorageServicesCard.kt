@@ -1,6 +1,7 @@
 package org.fossified.filemanager.feature.dashboard.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ fun StorageServicesCard(
     volumes: List<StorageVolumeItem>,
     services: List<StorageServiceItem>,
     modifier: Modifier = Modifier,
+    onVolumeClick: (StorageVolumeItem) -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -57,7 +59,10 @@ fun StorageServicesCard(
             )
 
             volumes.forEach { volume ->
-                StorageVolumeRow(volume = volume)
+                StorageVolumeRow(
+                    volume = volume,
+                    onClick = { onVolumeClick(volume) },
+                )
             }
 
             if (volumes.isNotEmpty() && services.isNotEmpty()) {
@@ -85,6 +90,7 @@ fun StorageServicesCard(
 @Composable
 private fun StorageVolumeRow(
     volume: StorageVolumeItem,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val barColor: Color = when (volume.icon) {
@@ -97,6 +103,7 @@ private fun StorageVolumeRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -127,9 +134,10 @@ private fun StorageVolumeRow(
                 Text(
                     text = volume.availabilityText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 10.5.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

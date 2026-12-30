@@ -54,6 +54,7 @@ data class StorageVolumeItem(
     val availabilityText: String,
     val usedPercent: Int,
     val icon: StorageServiceIcon,
+    val rootPath: String = "",
 )
 
 @Immutable

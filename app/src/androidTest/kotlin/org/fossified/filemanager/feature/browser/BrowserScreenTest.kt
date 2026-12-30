@@ -1,0 +1,85 @@
+package org.fossified.filemanager.feature.browser
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.FileEntry
+import org.fossified.filemanager.core.model.ThemeMode
+import org.junit.Rule
+import org.junit.Test
+
+class BrowserScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun rendersBrowserChromeFoldersAndFiles() {
+        val entries = listOf(
+            FileEntry("Alarms", "/storage/emulated/0/Alarms", true, 0L, 1_791_685_000_000L, childCount = 0),
+            FileEntry("DCIM", "/storage/emulated/0/DCIM", true, 0L, 1_793_170_000_000L, childCount = 4),
+            FileEntry("binary64.bin", "/storage/emulated/0/binary64.bin", false, 277_000L, 1_793_812_680_000L),
+        )
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = entries,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("System mode").assertIsDisplayed()
+        composeRule.onNodeWithText("By name").assertIsDisplayed()
+        composeRule.onNodeWithText("Alarms").assertIsDisplayed()
+        composeRule.onNodeWithText("DCIM").assertIsDisplayed()
+        composeRule.onNodeWithText("4").assertIsDisplayed()
+        composeRule.onNodeWithText("binary64.bin").assertIsDisplayed()
+        composeRule.onNodeWithText("277 KB").assertIsDisplayed()
+    }
+
+    @Test
+    fun rendersEmptyAndRestrictedStates() {
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0/Android/data",
+                        currentTitle = "data",
+                        breadcrumbs = listOf(
+                            BreadcrumbItem("Phone storage", "/storage/emulated/0"),
+                            BreadcrumbItem("Android", "/storage/emulated/0/Android"),
+                            BreadcrumbItem("data", "/storage/emulated/0/Android/data"),
+                        ),
+                        errorKind = BrowserErrorKind.RESTRICTED,
+                        errorMessage = "Android restricts direct access to this system folder on Android 11 and later.",
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Restricted system folder").assertIsDisplayed()
+        composeRule.onNodeWithText("Android").assertIsDisplayed()
+    }
+}

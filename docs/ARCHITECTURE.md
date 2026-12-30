@@ -56,21 +56,21 @@ File-Manager/
 │       └── androidTest/kotlin/org/fossified/filemanager/
 │
 ├── core/                                     # Shared reusable foundation (packages now -> Gradle modules later)
-│   ├── common/                               # Pure Kotlin: Dispatchers, Result types, formatters, safe logger
-│   ├── model/                                # Pure Kotlin immutable models (FileEntry, VolumeInfo, SortOption)
-│   ├── designsystem/                         # Material 3 Expressive tokens, reusable components, icons, themes
-│   ├── ui/                                   # Shared Compose components (file rows, selection bar, dialogs)
-│   ├── data/                                 # Repositories, FileProvider integration, offline caching
+│   ├── common/                               # Implemented: AppDispatchers, ByteSizeFormatter, DateFormatter
+│   ├── model/                                # Implemented: ThemeMode, StorageVolumeInfo, FileEntry, DirectoryResult, StorageAccessState
+│   ├── designsystem/                         # Implemented: theme (Light/Dark/AMOLED) & icon (shared glyphs)
+│   ├── ui/                                   # Implemented: StoragePermissionDialog (version-aware rationale)
+│   ├── data/                                 # Implemented: ThemeRepository, StorageRepository (offline)
 │   ├── database/                             # Room DB (bookmarks, recents — 100% offline)
-│   ├── datastore/                            # DataStore preferences (theme, sort order, hidden files, view mode)
-│   ├── storage/                              # Android 9+ storage abstraction (SAF, MediaStore, NIO/File, SD/USB)
+│   ├── datastore/                            # Implemented: ThemePreferencesDataSource (DataStore)
+│   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource
 │   ├── archive/                              # Safe ZIP/TAR read/write/extract (Zip Slip protection)
-│   ├── security/                             # Path traversal validator, Android Keystore, SHA-256/512 hashing
+│   ├── security/                             # Implemented: PathValidator (canonical containment & restricted paths)
 │   └── testing/                              # Shared fakes, coroutine test rules, temp filesystem fixtures
 │
 ├── feature/                                  # Self-contained vertical feature slices (UI + ViewModel + State)
-│   ├── dashboard/                            # Implemented (UI shell only, no functionality): home dashboard & components
-│   ├── browser/                              # Directory listing, breadcrumbs, sort/filter, multi-select
+│   ├── dashboard/                            # Implemented: home dashboard, live storage volumes & permission gating
+│   ├── browser/                              # Implemented (files & folders): directory browsing, breadcrumbs, fast scroll
 │   ├── operations/                           # Copy, move, rename, delete, conflict dialog, progress queue
 │   ├── search/                               # Fast cancellable offline search & metadata filters
 │   ├── storage/                              # Storage volumes overview & disk usage analyzer

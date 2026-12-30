@@ -4,6 +4,34 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-006 — Real Files & Folders Browser with Android 9–17 Permissions
+
+- **Component:** `core/common`, `core/model`, `core/security`, `core/storage`, `core/data`, `core/designsystem/icon`, `core/ui`, `navigation/`, `feature/dashboard`, `feature/browser`, `AndroidManifest.xml`, tests
+- **Status:** Implemented and verified (toolbar icons/dropdowns/file mutations intentionally deferred)
+- **Description:**
+  - Wired **Phone storage** and **SD Card** rows on the Dashboard to live OS volume discovery (`StorageManager` + `StatFs`, including dynamic mount/unmount observer and API 28–29 root fallback) and Android version-aware permission gating:
+    - **Android 9–10 (API 28–29):** `READ_EXTERNAL_STORAGE` + `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) with `requestLegacyExternalStorage="true"`, in-app **"Allow storage access"** dialog, runtime permission launcher, and permanently-denied Settings redirect.
+    - **Android 11–17 (API 30–37):** `MANAGE_EXTERNAL_STORAGE`, in-app **"Allow management of all files"** dialog with offline privacy notice, OEM-safe Settings intent fallback chain, and automatic `ON_RESUME` re-check to open the pending volume (persisted with `rememberSaveable`).
+  - Implemented `feature/browser/` matching `image_reference/folder.jpg` for **files and folders only**:
+    - Working `<` back button + system `BackHandler` stepping up folders before returning to Dashboard.
+    - Live clickable breadcrumb bar (`Phone storage` / `SD Card` → subfolders).
+    - Real off-main-thread directory listing (`Dispatchers.IO`) with `PathValidator` canonical containment, folders-first case-insensitive natural sorting, lazy bounded-concurrency (`Semaphore(4)`) cached direct child counts, `java.time` timestamps, SI byte sizes, smart `DCIM`/`Pictures` folder badges, category/unknown file badges (`?`), draggable auto-hiding fast-scroll thumb (`↕`), and graceful Empty / Restricted (`Android/data`, `Android/obb`) / Permission Denied / Not Found / Error states.
+    - Other top-bar/toolbar icons (`Search`, `Clean`, `Multi-select`, `System mode`, `By name`, `New folder`, `Grid view`, root `ⓘ`) are rendered as visual placeholders (no-op) to be implemented later.
+  - Moved shared `SearchGlyph` and `ChevronRightGlyph` into `core/designsystem/icon/CommonGlyphs.kt` to preserve zero feature-to-feature imports.
+  - Updated Dashboard `StorageServicesCard` font sizing (`9.5.sp` single-line) so live capacity text fits cleanly on `360dp` displays without ellipsis.
+- **Dependencies added:**
+  - `androidx.lifecycle:lifecycle-viewmodel-compose` `2.11.1`
+  - `androidx.navigation:navigation-compose` `2.10.2`
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (`BUILD SUCCESSFUL`).
+  - Unit tests: **26/26 PASS** (`FormattersTest` 3, `PathValidatorTest` 3, `StoragePermissionManagerTest` 2, `FileSystemDataSourceTest` 5, `BrowserViewModelTest` 2, `ThemeModeTest` 4, `OfflineThemeRepositoryTest` 3, `ThemeDefaultsTest` 4).
+  - Connected tests on Nokia 4.2 (Android 11): **7/7 PASS** (`MainActivityTest` 2, `ThemePreferencesDataSourceTest` 2, `DashboardScreenTest` 1, `BrowserScreenTest` 2).
+  - `lintDebug`: **0 errors, 0 warnings** (5 baseline informational notices; `ModifierParameter` and `UseKtx` hints resolved).
+  - Real-device verification on Nokia 4.2: verified live volumes (`Phone storage` 28%, `SD Card` 49%), permission rationale dialog, `ON_RESUME` auto-open after granting `MANAGE_EXTERNAL_STORAGE`, real **Phone storage** & **SD Card** listings (including async count of `2336` items in `Short Videos`), `Android/data` restricted state, and cold launch (`2.2 MB` R8 release APK, `825–879 ms` fresh install).
+- **Known limitations:**
+  - Android 9 (API 28) and Android 10 (API 29) runtime prompt flows are covered by JVM unit tests only (connected test device is Android 11).
+  - Non-folder/file controls (`Search`, `Clean`, `Multi-select`, `System mode`, `By name`, `New folder`, `Grid view`, root `ⓘ`, file tap open-with) are deferred per instruction.
+
 ### CHG-005 — Update Storage & Services Card Design and Optimize App Launch
 
 - **Component:** `StorageServicesCard`, `DashboardModels`, `DashboardIcons`, `Color.kt`, `MainActivity`, `AndroidManifest.xml`, `DashboardScreenTest`

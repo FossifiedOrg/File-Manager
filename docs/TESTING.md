@@ -28,16 +28,13 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2026-12-30, CHG-005)
+## Latest Verified Results (2026-12-30, CHG-006)
 
-- `assembleDebug`: **PASS** (`31 MB` unminified debug APK)
-- `assembleRelease`: **PASS** (`1.8 MB` R8-minified + resource-shrunk APK with compiled ART profile)
-- `testDebugUnitTest`: **PASS** (11/11 — `ThemeModeTest` 4/4, `OfflineThemeRepositoryTest` 3/3, `ThemeDefaultsTest` 4/4)
-- `connectedDebugAndroidTest`: **PASS** (5/5 on Nokia 4.2 — `MainActivityTest` 2/2, `ThemePreferencesDataSourceTest` 2/2, `DashboardScreenTest` 1/1)
-- `lintDebug`: **PASS** (0 errors, 0 warnings; 5 informational notices)
-- Cold-launch benchmark on Nokia 4.2 (Android 11, Snapdragon 439):
-  - Debug APK (`run-from-apk`, fresh install): `3,659 ms`
-  - Debug APK (`quicken`): `1,075–1,084 ms`
-  - R8 Release APK (`speed-profile`, fresh install): **`773–786 ms`**
-  - R8 Release APK (`speed` AOT): **`547 ms`**
-- Visual verification on Nokia 4.2: **PASS** (updated `Phone storage` 40% blue bar and `SD Card` 50% purple bar verified, zero app exceptions in `logcat`)
+- `assembleDebug`: **PASS** (`32 MB` unminified debug APK)
+- `assembleRelease`: **PASS** (`2.2 MB` R8-minified + resource-shrunk APK)
+- `testDebugUnitTest`: **PASS** (26/26 — `FormattersTest` 3, `PathValidatorTest` 3, `StoragePermissionManagerTest` 2, `FileSystemDataSourceTest` 5, `BrowserViewModelTest` 2, `ThemeModeTest` 4, `OfflineThemeRepositoryTest` 3, `ThemeDefaultsTest` 4)
+- `connectedDebugAndroidTest`: **PASS** (7/7 on Nokia 4.2 — `MainActivityTest` 2, `ThemePreferencesDataSourceTest` 2, `DashboardScreenTest` 1, `BrowserScreenTest` 2)
+- `lintDebug`: **PASS** (0 errors, 0 warnings; 5 baseline informational notices)
+- Cold-launch benchmark on Nokia 4.2 (Android 11, R8 Release fresh install): **`825–879 ms`**
+- Real-device flows verified on Nokia 4.2: live Dashboard volumes (`Phone storage` 28%, `SD Card` 49%), permission rationale dialog, `ON_RESUME` auto-open after grant, real Phone storage & SD Card directory listings (including async `2336` child count in `Short Videos`), `Android/data` restricted state, zero app exceptions in `logcat`.
+- Not physically executed: Android 9 (API 28) / Android 10 (API 29) runtime permission dialogs (covered by `StoragePermissionManagerTest` JVM tests).

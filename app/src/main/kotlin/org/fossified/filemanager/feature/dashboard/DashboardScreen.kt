@@ -27,6 +27,8 @@ import org.fossified.filemanager.feature.dashboard.components.StorageServicesCar
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
+    volumes: List<StorageVolumeItem> = DashboardSampleData.storageVolumes,
+    onVolumeClick: (StorageVolumeItem) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -53,8 +55,9 @@ fun DashboardScreen(
                 CategoryGridCard(categories = DashboardSampleData.categories)
                 QuickAccessCard(items = DashboardSampleData.quickAccess)
                 StorageServicesCard(
-                    volumes = DashboardSampleData.storageVolumes,
+                    volumes = volumes,
                     services = DashboardSampleData.storageServices,
+                    onVolumeClick = onVolumeClick,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
