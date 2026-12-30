@@ -4,6 +4,46 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-003 — Backend Theme Support (Light, Dark, AMOLED) & Canonical Package Layout
+
+- **Component:** `FileManagerApp`, `MainActivity`, `core/model`, `core/datastore`, `core/data`, `core/designsystem/theme`, tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Added backend-only theme support for `LIGHT`, `DARK`, and `AMOLED` (true `#000000` background/surface) with **no theme picker or settings UI**.
+  - Reorganized theme files into the canonical folder structure defined in `docs/ARCHITECTURE.md` (moved `ui/theme/Theme.kt` → `core/designsystem/theme/` split into `Color.kt` + `Theme.kt`; moved `ThemeDefaultsTest.kt` → `core/designsystem/theme/ThemeDefaultsTest.kt`).
+  - Added pure Kotlin `ThemeMode` enum (`storageKey` persistence with safe fallback to `LIGHT`), `ThemePreferencesDataSource` (Jetpack DataStore Preferences, handles `IOException`), `ThemeRepository` / `OfflineThemeRepository`, and `FileManagerApp` DI root.
+  - Updated `MainActivity` to observe `themeRepository.themeMode` via `collectAsStateWithLifecycle`, update edge-to-edge system bar style accordingly, and render `MaterialTheme.colorScheme.background` on the blank screen.
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/FileManagerApp.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/model/ThemeMode.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/datastore/ThemePreferencesDataSource.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/data/ThemeRepository.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/data/OfflineThemeRepository.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/designsystem/theme/Color.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/designsystem/theme/Theme.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/model/ThemeModeTest.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/data/OfflineThemeRepositoryTest.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/designsystem/theme/ThemeDefaultsTest.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/core/datastore/ThemePreferencesDataSourceTest.kt`
+- **Files modified:**
+  - `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/kotlin/org/fossified/filemanager/MainActivity.kt`
+  - `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/TECHNICAL_DECISIONS.md`, `IMPLEMENTATION_PLAN.md`, `CHANGELOG.md`
+- **Files removed (relocated):**
+  - `app/src/main/kotlin/org/fossified/filemanager/ui/theme/Theme.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/ThemeDefaultsTest.kt`
+- **Dependencies added:**
+  - `androidx.datastore:datastore-preferences` `1.3.0`
+  - `androidx.lifecycle:lifecycle-runtime-compose` `2.11.1`
+  - `org.jetbrains.kotlinx:kotlinx-coroutines-test` `1.10.2` (test / androidTest)
+- **Architecture impact:** First Stage 1 adoption of `core/model`, `core/datastore`, `core/data`, `core/designsystem`, and `FileManagerApp` within `:app`, following `docs/ARCHITECTURE.md` dependency rules with zero feature-to-feature or upward dependencies.
+- **Tests performed:**
+  - `./gradlew assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon` — passed (`BUILD SUCCESSFUL`).
+  - Unit tests: **11/11 PASS** (`ThemeModeTest` 4/4, `OfflineThemeRepositoryTest` 3/3, `ThemeDefaultsTest` 4/4).
+  - Connected tests on Nokia 4.2 (Android 11): **4/4 PASS** (`MainActivityTest` 2/2, `ThemePreferencesDataSourceTest` 2/2).
+  - `lintDebug`: **0 errors, 0 warnings** (5 informational notices).
+  - Merged manifest permission check: **0 network permissions, 0 storage permissions**.
+  - Reinstalled and cold-launched on Nokia 4.2 (`TotalTime: 2765 ms`, blank pure white screen confirmed, zero app exceptions).
+
 ### CHG-002 — Document Canonical Modern Folder Structure
 
 - **Component:** Technical documentation (`docs/ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `README.md`)

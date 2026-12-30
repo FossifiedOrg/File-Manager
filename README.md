@@ -24,11 +24,16 @@ A privacy-first, 100% offline, open-source Android file manager written entirely
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── kotlin/org/fossified/filemanager/
+│       │   │   ├── FileManagerApp.kt
 │       │   │   ├── MainActivity.kt
-│       │   │   └── ui/theme/Theme.kt
+│       │   │   └── core/
+│       │   │       ├── data/
+│       │   │       ├── datastore/
+│       │   │       ├── designsystem/theme/
+│       │   │       └── model/
 │       │   └── res/
-│       ├── test/kotlin/org/fossified/filemanager/ThemeDefaultsTest.kt
-│       └── androidTest/kotlin/org/fossified/filemanager/MainActivityTest.kt
+│       ├── test/kotlin/org/fossified/filemanager/core/
+│       └── androidTest/kotlin/org/fossified/filemanager/
 ├── docs/
 ├── gradle/
 │   ├── libs.versions.toml

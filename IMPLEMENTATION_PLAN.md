@@ -32,10 +32,11 @@
 ## 4. Current Scope (v0.1.0 — Implemented)
 
 - Blank, pure-Kotlin Android project scaffold (`org.fossified.filemanager`).
-- Edge-to-edge pure white screen (`#FFFFFF`) with light system bar styling (`MainActivity` + `BlankScreen`).
+- Edge-to-edge pure white screen by default (`#FFFFFF`) with light/dark system bar syncing (`MainActivity` + `BlankScreen`).
+- Backend-only theme support for `LIGHT`, `DARK`, and `AMOLED` (`#000000`) persisted offline via Jetpack DataStore (`core/model`, `core/datastore`, `core/data`, `core/designsystem/theme`), with no theme picker/settings UI yet.
 - Zero network and zero storage permissions declared.
 - Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`), Gradle 9.7.1, AGP 9.5.3 (built-in Kotlin 2.2.10), Compose BOM `2026.09.00`.
-- Baseline unit test (`ThemeDefaultsTest`) and Compose instrumented test (`MainActivityTest`).
+- Unit tests (`ThemeModeTest`, `OfflineThemeRepositoryTest`, `ThemeDefaultsTest`) and device instrumented tests (`MainActivityTest`, `ThemePreferencesDataSourceTest`).
 
 ## 5. Planned Milestones
 

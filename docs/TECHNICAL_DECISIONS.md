@@ -40,6 +40,13 @@
 - **Reason:** Core offline and privacy-first principles. Permissions must only be introduced when a user-facing feature strictly requires them.
 - **Consequences:** Merged manifest contains no `INTERNET`, network, or storage permissions (only AndroidX's signature-level internal `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`).
 
+## ADR-006: Offline Theme Backend via DataStore Preferences
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** Model themes with pure Kotlin `ThemeMode` (`LIGHT`, `DARK`, `AMOLED` using stable string `storageKey` values), persist them offline with `androidx.datastore:datastore-preferences:1.3.0`, expose them through `ThemeRepository`, and map them to Material 3 color schemes in `core/designsystem/theme/` (`AMOLED` uses true `#000000` background/surface). Keep manual DI in `FileManagerApp`.
+- **Consequences:** Zero UI chrome added until requested; fully testable across JVM and device; resilient to enum renames and `IOException` read failures (falls back to `LIGHT`). No network or storage permissions introduced.
+
 ## ADR-005: Single `:app` Module for Initial Blank Scaffold
 
 - **Date:** 2026-12-30

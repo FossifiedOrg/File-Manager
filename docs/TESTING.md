@@ -28,11 +28,11 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2026-12-30, v0.1.0)
+## Latest Verified Results (2026-12-30, CHG-003)
 
 - `assembleDebug`: **PASS**
-- `testDebugUnitTest` (`ThemeDefaultsTest.whiteSurfaceIsPureWhite`): **PASS** (1/1)
-- `lintDebug`: **PASS** (0 errors, 0 warnings; 4 informational hints noted in `CHANGELOG.md`)
+- `testDebugUnitTest`: **PASS** (11/11 — `ThemeModeTest` 4/4, `OfflineThemeRepositoryTest` 3/3, `ThemeDefaultsTest` 4/4)
+- `lintDebug`: **PASS** (0 errors, 0 warnings; 5 informational hints noted in `CHANGELOG.md`)
 - Merged manifest permission check: **PASS** (0 network permissions, 0 storage permissions)
-- ADB install & cold launch on Nokia 4.2: **PASS** (`TotalTime: 2837 ms`, visually verified pure white screen via screenshot, zero app exceptions in `logcat`)
-- `connectedDebugAndroidTest` (`MainActivityTest`): **PASS** (2/2 in 2.297s on Nokia 4.2)
+- ADB install & cold launch on Nokia 4.2: **PASS** (`TotalTime: 2765 ms`, pure white blank screen confirmed via screenshot, zero app exceptions in `logcat`)
+- `connectedDebugAndroidTest`: **PASS** (4/4 on Nokia 4.2 — `MainActivityTest` 2/2 in 2.416s, `ThemePreferencesDataSourceTest` 2/2 in 0.251s)

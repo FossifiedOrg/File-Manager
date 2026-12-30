@@ -15,10 +15,14 @@ flowchart TD
 
 | Layer / File | Responsibility |
 |---|---|
-| `AndroidManifest.xml` | Declares launcher activity, offline-only posture (zero network/storage permissions), and disabled backups |
-| `MainActivity.kt` | Enables edge-to-edge light system bars and mounts the Compose root |
-| `ui/theme/Theme.kt` | Defines the Material 3 theme and `WhiteSurface` (`#FFFFFF`) color scheme |
-| `res/values/themes.xml` | Ensures pure white window background from cold start to avoid flash |
+| `AndroidManifest.xml` | Declares `FileManagerApp`, launcher activity, offline-only posture (zero network/storage permissions), and disabled backups |
+| `FileManagerApp.kt` | Lightweight manual DI root exposing `ThemeRepository` |
+| `MainActivity.kt` | Collects `themeMode` via `collectAsStateWithLifecycle`, applies matching system bar style, and mounts the blank Compose root |
+| `core/model/ThemeMode.kt` | Pure Kotlin `ThemeMode` enum (`LIGHT`, `DARK`, `AMOLED`) with `storageKey` serialization and `isDark` helper |
+| `core/datastore/ThemePreferencesDataSource.kt` | Offline Jetpack DataStore Preferences persistence for `ThemeMode` with `IOException` fallback |
+| `core/data/ThemeRepository.kt` & `OfflineThemeRepository.kt` | Repository interface and offline implementation decoupling UI/ViewModels from DataStore |
+| `core/designsystem/theme/Color.kt` & `Theme.kt` | Light (`#FFFFFF`), Dark (`#121316`), and AMOLED (`#000000`) palettes, `colorSchemeFor()`, and `FileManagerTheme` |
+| `res/values/themes.xml` | Pure white initial window background for cold start |
 
 ## Comparison with Initial Template Brief
 
@@ -44,11 +48,9 @@ File-Manager/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── kotlin/org/fossified/filemanager/
-│       │   │   ├── FileManagerApp.kt         # Planned: Application class (DI & startup config)
-│       │   │   ├── MainActivity.kt           # Implemented: Edge-to-edge host Activity
-│       │   │   ├── navigation/               # Planned: Root NavHost, top-level routes, adaptive chrome
-│       │   │   └── ui/theme/                 # Implemented: Material 3 theme (split Color/Type/Shape as it grows)
-│       │   │       └── Theme.kt              # Implemented
+│       │   │   ├── FileManagerApp.kt         # Implemented: Application class (manual DI root)
+│       │   │   ├── MainActivity.kt           # Implemented: Edge-to-edge host Activity (blank UI, theme-reactive)
+│       │   │   └── navigation/               # Planned: Root NavHost, top-level routes, adaptive chrome
 │       │   └── res/                          # Icons, strings, XML themes, backup/data extraction rules
 │       ├── test/kotlin/org/fossified/filemanager/
 │       └── androidTest/kotlin/org/fossified/filemanager/
@@ -124,5 +126,5 @@ flowchart TD
 
 ### Pragmatic Two-Stage Adoption (Consistent with ADR-005)
 
-- **Stage 1 — Current (`v0.1.0`, single `:app` module):** Keep zero empty placeholder modules. As each new file is added, place it under the matching package inside `app/src/main/kotlin/org/fossified/filemanager/` (e.g., `core/model/`, `core/storage/`, `feature/browser/`), respecting the exact dependency rules above. Note: Move `ui/theme/` into `core/designsystem/theme/` when design system tokens expand.
+- **Stage 1 — Current (single `:app` module):** Zero empty placeholder modules. Implemented packages live directly under `app/src/main/kotlin/org/fossified/filemanager/` mirroring the target layout (`core/model/`, `core/datastore/`, `core/data/`, `core/designsystem/theme/`), respecting the exact dependency rules above.
 - **Stage 2 — Multi-module graduation:** Once a package holds substantive code with a stable API, promote it directly to a Gradle module (`:core:*` or `:feature:*`) and introduce `build-logic/` convention plugins for shared Gradle configuration.
