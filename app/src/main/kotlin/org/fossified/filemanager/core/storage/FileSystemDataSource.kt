@@ -3,8 +3,10 @@ package org.fossified.filemanager.core.storage
 import android.os.Build
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.FileEntry
+import org.fossified.filemanager.core.model.FileEntrySorter
 import org.fossified.filemanager.core.security.PathValidator
 
 /**
@@ -72,7 +74,7 @@ class FileSystemDataSource(
                     childCount = cachedCount,
                 )
             }
-            .sortedWith(DEFAULT_COMPARATOR)
+            .sortedWith(FileEntrySorter.comparatorFor(BrowserSortOption.DEFAULT))
             .toList()
 
         return DirectoryResult.Success(path = resolved.path, entries = entries)
@@ -119,41 +121,4 @@ class FileSystemDataSource(
         val lastModified: Long,
         val count: Int,
     )
-
-    companion object {
-        /** Folders first, then case-insensitive natural numeric order (e.g., `file2` before `file10`). */
-        val DEFAULT_COMPARATOR: Comparator<FileEntry> = Comparator { a, b ->
-            when {
-                a.isDirectory && !b.isDirectory -> -1
-                !a.isDirectory && b.isDirectory -> 1
-                else -> compareNaturalIgnoreCase(a.name, b.name)
-            }
-        }
-
-        internal fun compareNaturalIgnoreCase(a: String, b: String): Int {
-            var i = 0
-            var j = 0
-            while (i < a.length && j < b.length) {
-                val ca = a[i]
-                val cb = b[j]
-                if (ca.isDigit() && cb.isDigit()) {
-                    val startA = i
-                    val startB = j
-                    while (i < a.length && a[i].isDigit()) i++
-                    while (j < b.length && b[j].isDigit()) j++
-                    val numA = a.substring(startA, i).trimStart('0').ifEmpty { "0" }
-                    val numB = b.substring(startB, j).trimStart('0').ifEmpty { "0" }
-                    if (numA.length != numB.length) return numA.length - numB.length
-                    val cmp = numA.compareTo(numB)
-                    if (cmp != 0) return cmp
-                } else {
-                    val cmp = ca.lowercaseChar().compareTo(cb.lowercaseChar())
-                    if (cmp != 0) return cmp
-                    i++
-                    j++
-                }
-            }
-            return a.length - b.length
-        }
-    }
 }

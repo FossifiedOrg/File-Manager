@@ -100,6 +100,7 @@ fun BrowserRoute(
             viewModel.showPermissionDialog(StoragePermissionManager.currentAccessState(context))
         },
         onToggleViewMode = viewModel::toggleViewMode,
+        onSelectSortOption = viewModel::selectSortOption,
     )
 
     val dialogState = uiState.permissionDialogState

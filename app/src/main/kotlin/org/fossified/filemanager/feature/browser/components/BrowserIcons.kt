@@ -145,6 +145,31 @@ fun SortChevronPairGlyph(
 }
 
 @Composable
+fun CheckGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp,
+) {
+    Spacer(
+        modifier = modifier
+            .size(size)
+            .drawWithCache {
+                val w = this.size.width
+                val h = this.size.height
+                val stroke = Stroke(width = w * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val path = Path().apply {
+                    moveTo(w * 0.18f, h * 0.52f)
+                    lineTo(w * 0.40f, h * 0.74f)
+                    lineTo(w * 0.82f, h * 0.28f)
+                }
+                onDrawBehind {
+                    drawPath(path = path, color = tint, style = stroke)
+                }
+            },
+    )
+}
+
+@Composable
 fun NewFolderGlyph(
     tint: Color,
     modifier: Modifier = Modifier,

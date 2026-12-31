@@ -15,9 +15,11 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.FileEntry
+import org.fossified.filemanager.core.model.FileEntrySorter
 import org.fossified.filemanager.core.model.StorageAccessState
 
 /**
@@ -63,10 +65,37 @@ class BrowserViewModel(
         }
     }
 
+    fun selectSortOption(option: BrowserSortOption) {
+        if (_uiState.value.sortOption == option) return
+        _uiState.update { state ->
+            state.copy(
+                sortOption = option,
+                entries = FileEntrySorter.sort(state.entries, option),
+            )
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.setSortOption(option)
+        }
+    }
+
     private fun observePreferences() {
         viewModelScope.launch {
             browserPreferencesRepository.viewMode.collect { mode ->
                 _uiState.update { it.copy(viewMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.sortOption.collect { option ->
+                _uiState.update { state ->
+                    if (state.sortOption == option) {
+                        state
+                    } else {
+                        state.copy(
+                            sortOption = option,
+                            entries = FileEntrySorter.sort(state.entries, option),
+                        )
+                    }
+                }
             }
         }
     }
@@ -183,9 +212,9 @@ class BrowserViewModel(
 
             when (result) {
                 is DirectoryResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            entries = result.entries,
+                    _uiState.update { state ->
+                        state.copy(
+                            entries = FileEntrySorter.sort(result.entries, state.sortOption),
                             isLoading = false,
                             errorKind = null,
                             errorMessage = null,

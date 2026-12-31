@@ -16,12 +16,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.ThemeMode
@@ -48,9 +54,21 @@ fun BrowserScreen(
     onGrantPermission: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleViewMode: () -> Unit = {},
+    onSelectSortOption: (BrowserSortOption) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    var lastAppliedSort by remember { mutableStateOf(uiState.sortOption) }
+
+    // Scroll back to top whenever sort order changes so LazyColumn/LazyVerticalGrid
+    // doesn't stay anchored to the previously first keyed item.
+    LaunchedEffect(uiState.sortOption) {
+        if (lastAppliedSort != uiState.sortOption) {
+            lastAppliedSort = uiState.sortOption
+            listState.scrollToItem(0)
+            gridState.scrollToItem(0)
+        }
+    }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val containerColor = if (isDark) {
         MaterialTheme.colorScheme.background
@@ -70,7 +88,9 @@ fun BrowserScreen(
         )
         BrowserToolbar(
             viewMode = uiState.viewMode,
+            sortOption = uiState.sortOption,
             onToggleViewMode = onToggleViewMode,
+            onSelectSortOption = onSelectSortOption,
         )
         BrowserBreadcrumbBar(
             breadcrumbs = uiState.breadcrumbs,

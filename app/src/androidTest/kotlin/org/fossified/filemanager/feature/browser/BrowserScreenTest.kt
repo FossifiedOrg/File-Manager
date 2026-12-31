@@ -6,9 +6,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.ThemeMode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -128,5 +130,43 @@ class BrowserScreenTest {
 
         composeRule.onNodeWithContentDescription("Switch to list view").performClick()
         assertTrue(toggled)
+    }
+
+    @Test
+    fun opensSortDropdownAndSelectsOption() {
+        var selectedOption: BrowserSortOption? = null
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = emptyList(),
+                        sortOption = BrowserSortOption.BY_NAME,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                    onSelectSortOption = { selectedOption = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("By name").performClick()
+        composeRule.onNodeWithText("By type").assertIsDisplayed()
+        composeRule.onNodeWithText("Smallest first").assertIsDisplayed()
+        composeRule.onNodeWithText("Largest first").assertIsDisplayed()
+        composeRule.onNodeWithText("Oldest first").assertIsDisplayed()
+        composeRule.onNodeWithText("Newest first").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Largest first").performClick()
+        assertEquals(BrowserSortOption.LARGEST_FIRST, selectedOption)
     }
 }

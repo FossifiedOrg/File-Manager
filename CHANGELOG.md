@@ -4,6 +4,39 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-008 — Interactive Sorting Dropdown with Real Sorting & Persistence
+
+- **Component:** `core/model`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Built the working **Sorting dropdown** matching the uploaded reference screenshot:
+    - Displays the active option label + `↕` chevron in `BrowserToolbar` (dimmed while expanded).
+    - Rounded `20.dp` `DropdownMenu` with subtle `outlineVariant` dividers, warm yellow active label + `CheckGlyph`, and all 6 exact options in order: `By name`, `By type`, `Smallest first`, `Largest first`, `Oldest first`, `Newest first`.
+  - Extracted pure-Kotlin `FileEntrySorter` (reused by both `FileSystemDataSource` and `BrowserViewModel`) keeping folders grouped before files:
+    - `BY_NAME`: natural case-insensitive numeric order.
+    - `BY_TYPE`: folders by name; files by lowercase extension (extensionless/dotfiles last) then natural name.
+    - `SMALLEST_FIRST` / `LARGEST_FIRST`: folders by name (stable while async counts load); files by byte size ascending/descending then natural name.
+    - `OLDEST_FIRST` / `NEWEST_FIRST`: folders and files by `lastModifiedMillis` ascending/descending then natural name.
+  - Re-sorts in-memory immediately in `BrowserViewModel` (zero redundant disk I/O or flicker), scrolls back to top when sort order changes (`BrowserScreen`), and persists `BrowserSortOption` offline via Jetpack DataStore (`BrowserPreferencesDataSource` / `BrowserPreferencesRepository`).
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/core/model/BrowserSortOption.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/model/FileEntrySorter.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/model/BrowserSortOptionTest.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/model/FileEntrySorterTest.kt`
+- **Files modified:**
+  - `core/datastore/BrowserPreferencesDataSource.kt`, `core/data/BrowserPreferencesRepository.kt`, `core/data/OfflineBrowserPreferencesRepository.kt`, `core/storage/FileSystemDataSource.kt`
+  - `feature/browser/BrowserUiState.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`, `BrowserRoute.kt`
+  - `feature/browser/components/BrowserIcons.kt` (`CheckGlyph`), `BrowserToolbar.kt`
+  - `OfflineBrowserPreferencesRepositoryTest.kt`, `BrowserViewModelTest.kt`, `BrowserPreferencesDataSourceTest.kt`, `BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (`BUILD SUCCESSFUL`).
+  - Unit tests: **47/47 PASS**.
+  - Connected tests on Nokia 4.2 (Android 11): **11/11 PASS**.
+  - `lintDebug`: **0 errors, 0 warnings** (5 baseline informational notices).
+  - Real-device verification on Nokia 4.2: verified rounded dropdown appearance & dimmed trigger, active yellow checkmark, live re-sorting (`Newest first` placed `Download` above `DCIM`), and DataStore persistence across force-stop/relaunch (zero app exceptions).
+
 ### CHG-007 — Interactive Grid View Mode with Offline Persistence
 
 - **Component:** `core/model`, `core/datastore`, `core/data`, `core/common`, `navigation/`, `feature/browser`, tests

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.fossified.filemanager.core.datastore.BrowserPreferencesDataSource
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -41,9 +42,22 @@ class OfflineBrowserPreferencesRepositoryTest {
         )
         dataStore.edit { prefs ->
             prefs[BrowserPreferencesDataSource.VIEW_MODE_KEY] = "legacy_masonry"
+            prefs[BrowserPreferencesDataSource.SORT_OPTION_KEY] = "legacy_color"
         }
         val repo = OfflineBrowserPreferencesRepository(BrowserPreferencesDataSource(dataStore))
         assertEquals(BrowserViewMode.LIST, repo.viewMode.first())
+        assertEquals(BrowserSortOption.BY_NAME, repo.sortOption.first())
+    }
+
+    @Test
+    fun persistsAllSortOptions() = runTest {
+        val repo = createRepository(backgroundScope)
+        assertEquals(BrowserSortOption.BY_NAME, repo.sortOption.first())
+
+        BrowserSortOption.entries.forEach { option ->
+            repo.setSortOption(option)
+            assertEquals(option, repo.sortOption.first())
+        }
     }
 
     private fun createRepository(scope: CoroutineScope): BrowserPreferencesRepository {

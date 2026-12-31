@@ -57,7 +57,7 @@ File-Manager/
 │
 ├── core/                                     # Shared reusable foundation (packages now -> Gradle modules later)
 │   ├── common/                               # Implemented: AppDispatchers, ByteSizeFormatter, DateFormatter
-│   ├── model/                                # Implemented: ThemeMode, BrowserViewMode, StorageVolumeInfo, FileEntry, DirectoryResult, StorageAccessState
+│   ├── model/                                # Implemented: ThemeMode, BrowserViewMode, BrowserSortOption, FileEntrySorter, StorageVolumeInfo, FileEntry, DirectoryResult, StorageAccessState
 │   ├── designsystem/                         # Implemented: theme (Light/Dark/AMOLED) & icon (shared glyphs)
 │   ├── ui/                                   # Implemented: StoragePermissionDialog (version-aware rationale)
 │   ├── data/                                 # Implemented: ThemeRepository, BrowserPreferencesRepository, StorageRepository (offline)
@@ -70,7 +70,7 @@ File-Manager/
 │
 ├── feature/                                  # Self-contained vertical feature slices (UI + ViewModel + State)
 │   ├── dashboard/                            # Implemented: home dashboard, live storage volumes & permission gating
-│   ├── browser/                              # Implemented (files, folders, list/grid view): directory browsing, breadcrumbs, fast scroll
+│   ├── browser/                              # Implemented (files, folders, list/grid, sorting): directory browsing, breadcrumbs, fast scroll
 │   ├── operations/                           # Copy, move, rename, delete, conflict dialog, progress queue
 │   ├── search/                               # Fast cancellable offline search & metadata filters
 │   ├── storage/                              # Storage volumes overview & disk usage analyzer

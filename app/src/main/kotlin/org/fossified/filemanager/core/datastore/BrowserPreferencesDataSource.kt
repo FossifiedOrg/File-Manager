@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 
 private const val BROWSER_PREFERENCES_NAME = "browser_preferences"
@@ -27,16 +28,23 @@ val Context.browserPreferencesDataStore: DataStore<Preferences> by preferencesDa
 class BrowserPreferencesDataSource(
     private val dataStore: DataStore<Preferences>,
 ) {
-    val viewMode: Flow<BrowserViewMode> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
+    private val safeData = dataStore.data.catch { exception ->
+        if (exception is IOException) {
+            emit(emptyPreferences())
+        } else {
+            throw exception
         }
+    }
+
+    val viewMode: Flow<BrowserViewMode> = safeData
         .map { preferences ->
             BrowserViewMode.fromStorageKey(preferences[VIEW_MODE_KEY])
+        }
+        .distinctUntilChanged()
+
+    val sortOption: Flow<BrowserSortOption> = safeData
+        .map { preferences ->
+            BrowserSortOption.fromStorageKey(preferences[SORT_OPTION_KEY])
         }
         .distinctUntilChanged()
 
@@ -46,7 +54,14 @@ class BrowserPreferencesDataSource(
         }
     }
 
+    suspend fun setSortOption(option: BrowserSortOption) {
+        dataStore.edit { preferences ->
+            preferences[SORT_OPTION_KEY] = option.storageKey
+        }
+    }
+
     companion object {
         internal val VIEW_MODE_KEY = stringPreferencesKey("view_mode")
+        internal val SORT_OPTION_KEY = stringPreferencesKey("sort_option")
     }
 }

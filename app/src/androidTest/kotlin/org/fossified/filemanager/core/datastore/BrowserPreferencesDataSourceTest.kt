@@ -9,6 +9,7 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.fossified.filemanager.FileManagerApp
+import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,6 +45,10 @@ class BrowserPreferencesDataSourceTest {
 
         dataSource.setViewMode(BrowserViewMode.LIST)
         assertEquals(BrowserViewMode.LIST, dataSource.viewMode.first())
+
+        assertEquals(BrowserSortOption.BY_NAME, dataSource.sortOption.first())
+        dataSource.setSortOption(BrowserSortOption.NEWEST_FIRST)
+        assertEquals(BrowserSortOption.NEWEST_FIRST, dataSource.sortOption.first())
     }
 
     @Test
