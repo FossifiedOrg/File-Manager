@@ -4,6 +4,18 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-009 — Move Implementation Plans to Ignored `plans/` Folder
+
+- **Component:** Repository layout, `.gitignore`, `README.md`, `docs/ARCHITECTURE.md`
+- **Status:** Completed
+- **Description:**
+  - Moved `IMPLEMENTATION_PLAN.md` and `STORAGE_BROWSER_IMPLEMENTATION_PLAN.md` into `plans/` (preserved on disk).
+  - Added `/plans/` to `.gitignore` and untracked both plan files from Git.
+  - Updated references in `README.md` and `docs/ARCHITECTURE.md`.
+- **Files moved (local, untracked):** `plans/IMPLEMENTATION_PLAN.md`, `plans/STORAGE_BROWSER_IMPLEMENTATION_PLAN.md`
+- **Files modified:** `.gitignore`, `README.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`
+- **Dependencies affected:** None.
+
 ### CHG-008 — Interactive Sorting Dropdown with Real Sorting & Persistence
 
 - **Component:** `core/model`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, tests

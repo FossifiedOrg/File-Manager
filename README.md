@@ -68,7 +68,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full setup details.
 
 ## Documentation
 
-- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Product requirements and current scope
+- `plans/` (local, git-ignored) — Implementation plans (`IMPLEMENTATION_PLAN.md`, `STORAGE_BROWSER_IMPLEMENTATION_PLAN.md`, etc.)
 - [CHANGELOG.md](CHANGELOG.md) — Chronological engineering change log
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture
 - [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) — Architecture decision records (ADRs)

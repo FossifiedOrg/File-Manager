@@ -85,7 +85,7 @@ File-Manager/
 ├── gradle/
 │   ├── libs.versions.toml                    # Single source of truth for dependency & plugin versions
 │   └── wrapper/
-├── IMPLEMENTATION_PLAN.md                    # Product spec & build rules (always consult with this doc)
+├── plans/                                    # Local git-ignored implementation plans
 ├── README.md
 ├── CHANGELOG.md
 ├── build.gradle.kts
