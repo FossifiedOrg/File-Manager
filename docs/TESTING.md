@@ -28,13 +28,11 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2026-12-30, CHG-006)
+## Latest Verified Results (2026-12-31, CHG-007)
 
-- `assembleDebug`: **PASS** (`32 MB` unminified debug APK)
-- `assembleRelease`: **PASS** (`2.2 MB` R8-minified + resource-shrunk APK)
-- `testDebugUnitTest`: **PASS** (26/26 — `FormattersTest` 3, `PathValidatorTest` 3, `StoragePermissionManagerTest` 2, `FileSystemDataSourceTest` 5, `BrowserViewModelTest` 2, `ThemeModeTest` 4, `OfflineThemeRepositoryTest` 3, `ThemeDefaultsTest` 4)
-- `connectedDebugAndroidTest`: **PASS** (7/7 on Nokia 4.2 — `MainActivityTest` 2, `ThemePreferencesDataSourceTest` 2, `DashboardScreenTest` 1, `BrowserScreenTest` 2)
+- `assembleDebug`: **PASS**
+- `assembleRelease`: **PASS**
+- `testDebugUnitTest`: **PASS** (35/35 — added `BrowserViewModeTest` 4, `OfflineBrowserPreferencesRepositoryTest` 3, `FormattersTest` +1, `BrowserViewModelTest` +1)
+- `connectedDebugAndroidTest`: **PASS** (10/10 on Nokia 4.2 — added `BrowserPreferencesDataSourceTest` 2, `BrowserScreenTest` +1)
 - `lintDebug`: **PASS** (0 errors, 0 warnings; 5 baseline informational notices)
-- Cold-launch benchmark on Nokia 4.2 (Android 11, R8 Release fresh install): **`825–879 ms`**
-- Real-device flows verified on Nokia 4.2: live Dashboard volumes (`Phone storage` 28%, `SD Card` 49%), permission rationale dialog, `ON_RESUME` auto-open after grant, real Phone storage & SD Card directory listings (including async `2336` child count in `Short Videos`), `Android/data` restricted state, zero app exceptions in `logcat`.
-- Not physically executed: Android 9 (API 28) / Android 10 (API 29) runtime permission dialogs (covered by `StoragePermissionManagerTest` JVM tests).
+- Real-device verification on Nokia 4.2 (Android 11): verified list→grid toggle on **Phone storage**, 3-column grid layout with centered `DCIM` gallery badge, short `MM/dd/yyyy` dates, async child counts, bulleted list toggle icon, and DataStore persistence across force-stop/relaunch on **SD Card** (`629 ms` cold launch, zero app exceptions in `logcat`).

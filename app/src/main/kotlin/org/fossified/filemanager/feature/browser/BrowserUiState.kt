@@ -1,6 +1,7 @@
 package org.fossified.filemanager.feature.browser
 
 import androidx.compose.runtime.Immutable
+import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.StorageAccessState
 
@@ -26,6 +27,7 @@ data class BrowserUiState(
     val currentTitle: String,
     val breadcrumbs: List<BreadcrumbItem>,
     val entries: List<FileEntry> = emptyList(),
+    val viewMode: BrowserViewMode = BrowserViewMode.DEFAULT,
     val isLoading: Boolean = false,
     val errorKind: BrowserErrorKind? = null,
     val errorMessage: String? = null,

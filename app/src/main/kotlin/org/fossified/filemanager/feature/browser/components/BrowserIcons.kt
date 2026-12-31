@@ -205,6 +205,42 @@ fun GridViewGlyph(
 }
 
 @Composable
+fun ListViewGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 20.dp,
+) {
+    Spacer(
+        modifier = modifier
+            .size(size)
+            .drawWithCache {
+                val w = this.size.width
+                val h = this.size.height
+                val strokeWidth = h * 0.09f
+                val dotRadius = w * 0.055f
+                val rows = floatArrayOf(0.24f, 0.50f, 0.76f)
+                onDrawBehind {
+                    rows.forEach { fy ->
+                        val y = h * fy
+                        drawCircle(
+                            color = tint,
+                            radius = dotRadius,
+                            center = Offset(w * 0.16f, y),
+                        )
+                        drawLine(
+                            color = tint,
+                            start = Offset(w * 0.34f, y),
+                            end = Offset(w * 0.88f, y),
+                            strokeWidth = strokeWidth,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+            },
+    )
+}
+
+@Composable
 fun InfoCircleGlyph(
     tint: Color,
     modifier: Modifier = Modifier,
@@ -231,6 +267,7 @@ fun FolderRowIcon(
     folderName: String,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
+    centerBadge: Boolean = false,
 ) {
     val showMediaBadge = folderName.equals("DCIM", ignoreCase = true) ||
         folderName.equals("Pictures", ignoreCase = true)
@@ -254,13 +291,23 @@ fun FolderRowIcon(
                     quadraticTo(w * 0.06f, h * 0.86f, w * 0.06f, h * 0.76f)
                     close()
                 }
+                val badgeLeft = if (centerBadge) w * 0.28f else w * 0.54f
+                val badgeTop = if (centerBadge) h * 0.40f else h * 0.48f
+                val badgeW = w * 0.44f
+                val badgeH = if (centerBadge) h * 0.37f else h * 0.40f
+                val innerPadX = badgeW * 0.11f
+                val innerPadY = badgeH * 0.12f
+                val innerLeft = badgeLeft + innerPadX
+                val innerTop = badgeTop + innerPadY
+                val innerW = badgeW - innerPadX * 2f
+                val innerH = badgeH - innerPadY * 2f
                 val mountainPath = if (showMediaBadge) {
                     Path().apply {
-                        moveTo(w * 0.62f, h * 0.79f)
-                        lineTo(w * 0.72f, h * 0.64f)
-                        lineTo(w * 0.79f, h * 0.73f)
-                        lineTo(w * 0.84f, h * 0.68f)
-                        lineTo(w * 0.91f, h * 0.79f)
+                        moveTo(innerLeft + innerW * 0.08f, innerTop + innerH * 0.88f)
+                        lineTo(innerLeft + innerW * 0.38f, innerTop + innerH * 0.38f)
+                        lineTo(innerLeft + innerW * 0.59f, innerTop + innerH * 0.68f)
+                        lineTo(innerLeft + innerW * 0.73f, innerTop + innerH * 0.52f)
+                        lineTo(innerLeft + innerW * 0.94f, innerTop + innerH * 0.88f)
                         close()
                     }
                 } else {
@@ -277,18 +324,22 @@ fun FolderRowIcon(
                     if (showMediaBadge && mountainPath != null) {
                         drawRoundRect(
                             color = Color.White,
-                            topLeft = Offset(w * 0.54f, h * 0.48f),
-                            size = Size(w * 0.44f, h * 0.40f),
+                            topLeft = Offset(badgeLeft, badgeTop),
+                            size = Size(badgeW, badgeH),
                             cornerRadius = CornerRadius(w * 0.09f),
                         )
                         drawRoundRect(
                             color = CategoryBlue,
-                            topLeft = Offset(w * 0.59f, h * 0.53f),
-                            size = Size(w * 0.34f, h * 0.30f),
+                            topLeft = Offset(innerLeft, innerTop),
+                            size = Size(innerW, innerH),
                             cornerRadius = CornerRadius(w * 0.06f),
                         )
                         drawPath(mountainPath, color = Color.White)
-                        drawCircle(Color.White, radius = w * 0.035f, center = Offset(w * 0.83f, h * 0.60f))
+                        drawCircle(
+                            color = Color.White,
+                            radius = innerW * 0.11f,
+                            center = Offset(innerLeft + innerW * 0.72f, innerTop + innerH * 0.28f),
+                        )
                     }
                 }
             },

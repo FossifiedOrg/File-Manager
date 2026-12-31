@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
 import org.fossified.filemanager.feature.browser.browserScreen
 import org.fossified.filemanager.feature.browser.navigateToBrowser
@@ -16,6 +17,7 @@ private const val DASHBOARD_ROUTE = "dashboard"
 @Composable
 fun FileManagerNavHost(
     storageRepository: StorageRepository,
+    browserPreferencesRepository: BrowserPreferencesRepository,
 ) {
     val navController = rememberNavController()
 
@@ -42,6 +44,7 @@ fun FileManagerNavHost(
 
         browserScreen(
             storageRepository = storageRepository,
+            browserPreferencesRepository = browserPreferencesRepository,
             onExitToDashboard = { navController.popBackStack() },
         )
     }

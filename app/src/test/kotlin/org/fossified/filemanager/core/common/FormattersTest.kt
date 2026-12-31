@@ -28,4 +28,10 @@ class FormattersTest {
         // 2026-10-27T22:11:00Z
         assertEquals("10/27/2026, 22:11", DateFormatter.formatTimestamp(1_793_139_060_000L, ZoneOffset.UTC))
     }
+
+    @Test
+    fun formatsShortDateDeterministically() {
+        assertEquals("—", DateFormatter.formatShortDate(0L, ZoneOffset.UTC))
+        assertEquals("10/27/2026", DateFormatter.formatShortDate(1_793_139_060_000L, ZoneOffset.UTC))
+    }
 }

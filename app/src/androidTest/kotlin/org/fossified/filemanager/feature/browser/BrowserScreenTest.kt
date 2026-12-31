@@ -2,10 +2,14 @@ package org.fossified.filemanager.feature.browser
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.ThemeMode
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -81,5 +85,48 @@ class BrowserScreenTest {
 
         composeRule.onNodeWithText("Restricted system folder").assertIsDisplayed()
         composeRule.onNodeWithText("Android").assertIsDisplayed()
+    }
+
+    @Test
+    fun rendersGridViewAndInvokesToggleCallback() {
+        var toggled = false
+        val entries = listOf(
+            FileEntry(".vivocrash", "/storage/emulated/0/.vivocrash", true, 0L, 1_793_139_060_000L, childCount = 3),
+            FileEntry("DCIM", "/storage/emulated/0/DCIM", true, 0L, 1_793_170_000_000L, childCount = 4),
+            FileEntry("binary64.bin", "/storage/emulated/0/binary64.bin", false, 277_000L, 1_793_812_680_000L),
+        )
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = entries,
+                        viewMode = BrowserViewMode.GRID,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                    onToggleViewMode = { toggled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(".vivocrash").assertIsDisplayed()
+        composeRule.onNodeWithText("3").assertIsDisplayed()
+        composeRule.onNodeWithText("DCIM").assertIsDisplayed()
+        composeRule.onNodeWithText("4").assertIsDisplayed()
+        composeRule.onNodeWithText("binary64.bin").assertIsDisplayed()
+        composeRule.onNodeWithText("277 KB").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Switch to list view").performClick()
+        assertTrue(toggled)
     }
 }

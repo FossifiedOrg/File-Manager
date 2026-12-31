@@ -4,6 +4,39 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-007 — Interactive Grid View Mode with Offline Persistence
+
+- **Component:** `core/model`, `core/datastore`, `core/data`, `core/common`, `navigation/`, `feature/browser`, tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Wired the browser toolbar **Grid / List view toggle** button and added the **3-column Grid view mode** matching the uploaded reference layout:
+    - Displays the 4-square grid icon in `LIST` mode (`"Switch to grid view"`) and a bulleted list icon (`ListViewGlyph`) in `GRID` mode (`"Switch to list view"`).
+    - Added `BrowserEntryGridTile` with larger `70.dp` rounded yellow folders (centered gallery badge on `DCIM`/`Pictures`), centered file category/unknown badges, single-line ellipsized name, short `MM/dd/yyyy` date (`DateFormatter.formatShortDate`), and async direct child count or formatted size (with reserved line height so rows stay aligned).
+    - Refactored `BrowserFastScrollbar` around a shared `FastScrollbarTrack` adding `BrowserGridFastScrollbar` for `LazyGridState` (auto-hiding at rest).
+  - Persisted `BrowserViewMode` (`LIST` / `GRID`) offline in Jetpack DataStore (`BrowserPreferencesDataSource` + `BrowserPreferencesRepository` / `OfflineBrowserPreferencesRepository`), wired through `FileManagerApp` → `MainActivity` → `FileManagerNavHost` → `BrowserViewModel`.
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/core/model/BrowserViewMode.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/datastore/BrowserPreferencesDataSource.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/data/BrowserPreferencesRepository.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/core/data/OfflineBrowserPreferencesRepository.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/browser/components/BrowserEntryGridTile.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/model/BrowserViewModeTest.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/data/OfflineBrowserPreferencesRepositoryTest.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/core/datastore/BrowserPreferencesDataSourceTest.kt`
+- **Files modified:**
+  - `core/common/DateFormatter.kt`, `FileManagerApp.kt`, `MainActivity.kt`, `navigation/FileManagerNavHost.kt`
+  - `feature/browser/BrowserNavigation.kt`, `BrowserRoute.kt`, `BrowserUiState.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`
+  - `feature/browser/components/BrowserToolbar.kt`, `BrowserIcons.kt`, `BrowserFastScrollbar.kt`
+  - `FormattersTest.kt`, `BrowserViewModelTest.kt`, `BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (`BUILD SUCCESSFUL`).
+  - Unit tests: **35/35 PASS**.
+  - Connected tests on Nokia 4.2 (Android 11): **10/10 PASS**.
+  - `lintDebug`: **0 errors, 0 warnings** (5 baseline informational notices).
+  - Real-device verification on Nokia 4.2: verified list→grid toggle on **Phone storage**, centered `DCIM` gallery badge, short dates and async child counts, and DataStore persistence across force-stop/relaunch on **SD Card** (`629 ms` cold launch, zero app exceptions).
+
 ### CHG-006 — Real Files & Folders Browser with Android 9–17 Permissions
 
 - **Component:** `core/common`, `core/model`, `core/security`, `core/storage`, `core/data`, `core/designsystem/icon`, `core/ui`, `navigation/`, `feature/dashboard`, `feature/browser`, `AndroidManifest.xml`, tests

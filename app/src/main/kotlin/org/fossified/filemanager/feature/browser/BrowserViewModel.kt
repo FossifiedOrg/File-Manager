@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.StorageAccessState
@@ -26,6 +28,7 @@ class BrowserViewModel(
     private val volumeLabel: String,
     private val rootPath: String,
     private val storageRepository: StorageRepository,
+    private val browserPreferencesRepository: BrowserPreferencesRepository,
 ) : ViewModel() {
 
     private val normalizedRoot = rootPath.trimEnd('/').ifEmpty { "/" }
@@ -47,8 +50,25 @@ class BrowserViewModel(
     private var loadingIndicatorJob: Job? = null
 
     init {
+        observePreferences()
         loadDirectory(normalizedRoot)
         observeVolumeChanges()
+    }
+
+    fun toggleViewMode() {
+        val next = _uiState.value.viewMode.toggled()
+        _uiState.update { it.copy(viewMode = next) }
+        viewModelScope.launch {
+            browserPreferencesRepository.setViewMode(next)
+        }
+    }
+
+    private fun observePreferences() {
+        viewModelScope.launch {
+            browserPreferencesRepository.viewMode.collect { mode ->
+                _uiState.update { it.copy(viewMode = mode) }
+            }
+        }
     }
 
     fun openFolder(entry: FileEntry) {
@@ -286,6 +306,7 @@ class BrowserViewModel(
             volumeLabel: String,
             rootPath: String,
             storageRepository: StorageRepository,
+            browserPreferencesRepository: BrowserPreferencesRepository,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -294,6 +315,7 @@ class BrowserViewModel(
                     volumeLabel = volumeLabel,
                     rootPath = rootPath,
                     storageRepository = storageRepository,
+                    browserPreferencesRepository = browserPreferencesRepository,
                 ) as T
             }
         }

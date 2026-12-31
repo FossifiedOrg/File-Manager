@@ -6,6 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
 
 private const val ARG_VOLUME_ID = "volumeId"
@@ -28,6 +29,7 @@ fun NavController.navigateToBrowser(
 
 fun NavGraphBuilder.browserScreen(
     storageRepository: StorageRepository,
+    browserPreferencesRepository: BrowserPreferencesRepository,
     onExitToDashboard: () -> Unit,
 ) {
     composable(
@@ -46,6 +48,7 @@ fun NavGraphBuilder.browserScreen(
             volumeLabel = label,
             rootPath = rootPath,
             storageRepository = storageRepository,
+            browserPreferencesRepository = browserPreferencesRepository,
             onExitToDashboard = onExitToDashboard,
         )
     }

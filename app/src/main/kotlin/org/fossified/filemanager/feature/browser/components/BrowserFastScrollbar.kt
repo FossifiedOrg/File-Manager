@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,7 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Floating draggable vertical fast-scroll thumb matching `image_reference/folder.jpg`.
+ * Floating draggable vertical fast-scroll thumb for list view.
  * Appears while scrolling or dragging so trailing child counts and chevrons remain unobstructed at rest.
  */
 @Composable
@@ -49,6 +50,62 @@ fun BrowserFastScrollbar(
     }
     if (!canScroll || itemCount <= 1) return
 
+    val scrollFraction by remember(itemCount) {
+        derivedStateOf {
+            val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+            val maxFirstIndex = (itemCount - visibleCount).coerceAtLeast(1)
+            (listState.firstVisibleItemIndex.toFloat() / maxFirstIndex.toFloat()).coerceIn(0f, 1f)
+        }
+    }
+
+    FastScrollbarTrack(
+        isScrollInProgress = listState.isScrollInProgress,
+        scrollFraction = scrollFraction,
+        itemCount = itemCount,
+        onScrollToItem = { targetIndex -> listState.scrollToItem(targetIndex) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Floating draggable vertical fast-scroll thumb for grid view.
+ */
+@Composable
+fun BrowserGridFastScrollbar(
+    gridState: LazyGridState,
+    itemCount: Int,
+    modifier: Modifier = Modifier,
+) {
+    val canScroll by remember {
+        derivedStateOf { gridState.canScrollForward || gridState.canScrollBackward }
+    }
+    if (!canScroll || itemCount <= 1) return
+
+    val scrollFraction by remember(itemCount) {
+        derivedStateOf {
+            val visibleCount = gridState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+            val maxFirstIndex = (itemCount - visibleCount).coerceAtLeast(1)
+            (gridState.firstVisibleItemIndex.toFloat() / maxFirstIndex.toFloat()).coerceIn(0f, 1f)
+        }
+    }
+
+    FastScrollbarTrack(
+        isScrollInProgress = gridState.isScrollInProgress,
+        scrollFraction = scrollFraction,
+        itemCount = itemCount,
+        onScrollToItem = { targetIndex -> gridState.scrollToItem(targetIndex) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun FastScrollbarTrack(
+    isScrollInProgress: Boolean,
+    scrollFraction: Float,
+    itemCount: Int,
+    onScrollToItem: suspend (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val thumbHeightDp = 42.dp
@@ -57,8 +114,8 @@ fun BrowserFastScrollbar(
     var isDragging by remember { mutableStateOf(false) }
     var isVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(listState.isScrollInProgress, isDragging) {
-        if (listState.isScrollInProgress || isDragging) {
+    LaunchedEffect(isScrollInProgress, isDragging) {
+        if (isScrollInProgress || isDragging) {
             isVisible = true
         } else {
             delay(1_200L)
@@ -74,13 +131,6 @@ fun BrowserFastScrollbar(
         contentAlignment = Alignment.TopEnd,
     ) {
         val maxOffsetPx = (constraints.maxHeight - thumbHeightPx).coerceAtLeast(1f)
-        val scrollFraction by remember(itemCount) {
-            derivedStateOf {
-                val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
-                val maxFirstIndex = (itemCount - visibleCount).coerceAtLeast(1)
-                (listState.firstVisibleItemIndex.toFloat() / maxFirstIndex.toFloat()).coerceIn(0f, 1f)
-            }
-        }
         val offsetY = (scrollFraction * maxOffsetPx).roundToInt()
 
         AnimatedVisibility(
@@ -112,7 +162,7 @@ fun BrowserFastScrollbar(
                                     .roundToInt()
                                     .coerceIn(0, itemCount - 1)
                                 coroutineScope.launch {
-                                    listState.scrollToItem(targetIndex)
+                                    onScrollToItem(targetIndex)
                                 }
                             },
                         )

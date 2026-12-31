@@ -11,6 +11,8 @@ import java.util.Locale
 object DateFormatter {
     private val rowFormatter: DateTimeFormatter =
         DateTimeFormatter.ofPattern("MM/dd/yyyy, HH:mm", Locale.US)
+    private val shortDateFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("MM/dd/yyyy", Locale.US)
 
     fun formatTimestamp(
         epochMillis: Long,
@@ -18,5 +20,13 @@ object DateFormatter {
     ): String {
         if (epochMillis <= 0L) return "—"
         return rowFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
+    }
+
+    fun formatShortDate(
+        epochMillis: Long,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        if (epochMillis <= 0L) return "—"
+        return shortDateFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
     }
 }

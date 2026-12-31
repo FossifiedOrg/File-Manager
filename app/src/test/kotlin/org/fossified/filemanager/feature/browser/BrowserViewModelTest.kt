@@ -3,13 +3,17 @@ package org.fossified.filemanager.feature.browser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.StorageVolumeInfo
@@ -61,11 +65,13 @@ class BrowserViewModelTest {
     @Test
     fun navigatesIntoFolderPopulatesCountsAndNavigatesUp() = runTest {
         val repo = FakeStorageRepository()
+        val prefs = FakeBrowserPreferencesRepository()
         val vm = BrowserViewModel(
             volumeId = "primary",
             volumeLabel = "Phone storage",
             rootPath = "/vol",
             storageRepository = repo,
+            browserPreferencesRepository = prefs,
         )
         advanceUntilIdle()
 
@@ -81,6 +87,44 @@ class BrowserViewModelTest {
         advanceUntilIdle()
         assertEquals("/vol", vm.uiState.value.currentPath)
         assertFalse(vm.navigateUp())
+    }
+
+    @Test
+    fun togglesAndPersistsViewMode() = runTest {
+        val repo = FakeStorageRepository()
+        val prefs = FakeBrowserPreferencesRepository(initial = BrowserViewMode.GRID)
+        val vm = BrowserViewModel(
+            volumeId = "primary",
+            volumeLabel = "Phone storage",
+            rootPath = "/vol",
+            storageRepository = repo,
+            browserPreferencesRepository = prefs,
+        )
+        advanceUntilIdle()
+
+        assertEquals(BrowserViewMode.GRID, vm.uiState.value.viewMode)
+
+        vm.toggleViewMode()
+        advanceUntilIdle()
+        assertEquals(BrowserViewMode.LIST, vm.uiState.value.viewMode)
+        assertEquals(BrowserViewMode.LIST, prefs.current)
+
+        vm.toggleViewMode()
+        advanceUntilIdle()
+        assertEquals(BrowserViewMode.GRID, vm.uiState.value.viewMode)
+        assertEquals(BrowserViewMode.GRID, prefs.current)
+    }
+
+    private class FakeBrowserPreferencesRepository(
+        initial: BrowserViewMode = BrowserViewMode.LIST,
+    ) : BrowserPreferencesRepository {
+        private val state = MutableStateFlow(initial)
+        override val viewMode: Flow<BrowserViewMode> = state.asStateFlow()
+        val current: BrowserViewMode get() = state.value
+
+        override suspend fun setViewMode(mode: BrowserViewMode) {
+            state.value = mode
+        }
     }
 
     private class FakeStorageRepository : StorageRepository {

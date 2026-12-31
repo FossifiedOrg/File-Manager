@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
 import org.fossified.filemanager.core.model.StorageAccessState
 import org.fossified.filemanager.core.storage.StoragePermissionManager
@@ -28,6 +29,7 @@ fun BrowserRoute(
     volumeLabel: String,
     rootPath: String,
     storageRepository: StorageRepository,
+    browserPreferencesRepository: BrowserPreferencesRepository,
     onExitToDashboard: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -41,6 +43,7 @@ fun BrowserRoute(
             volumeLabel = volumeLabel,
             rootPath = rootPath,
             storageRepository = storageRepository,
+            browserPreferencesRepository = browserPreferencesRepository,
         ),
     )
 
@@ -96,6 +99,7 @@ fun BrowserRoute(
         onGrantPermission = {
             viewModel.showPermissionDialog(StoragePermissionManager.currentAccessState(context))
         },
+        onToggleViewMode = viewModel::toggleViewMode,
     )
 
     val dialogState = uiState.permissionDialogState

@@ -57,12 +57,12 @@ File-Manager/
 │
 ├── core/                                     # Shared reusable foundation (packages now -> Gradle modules later)
 │   ├── common/                               # Implemented: AppDispatchers, ByteSizeFormatter, DateFormatter
-│   ├── model/                                # Implemented: ThemeMode, StorageVolumeInfo, FileEntry, DirectoryResult, StorageAccessState
+│   ├── model/                                # Implemented: ThemeMode, BrowserViewMode, StorageVolumeInfo, FileEntry, DirectoryResult, StorageAccessState
 │   ├── designsystem/                         # Implemented: theme (Light/Dark/AMOLED) & icon (shared glyphs)
 │   ├── ui/                                   # Implemented: StoragePermissionDialog (version-aware rationale)
-│   ├── data/                                 # Implemented: ThemeRepository, StorageRepository (offline)
+│   ├── data/                                 # Implemented: ThemeRepository, BrowserPreferencesRepository, StorageRepository (offline)
 │   ├── database/                             # Room DB (bookmarks, recents — 100% offline)
-│   ├── datastore/                            # Implemented: ThemePreferencesDataSource (DataStore)
+│   ├── datastore/                            # Implemented: ThemePreferencesDataSource, BrowserPreferencesDataSource (DataStore)
 │   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource
 │   ├── archive/                              # Safe ZIP/TAR read/write/extract (Zip Slip protection)
 │   ├── security/                             # Implemented: PathValidator (canonical containment & restricted paths)
@@ -70,7 +70,7 @@ File-Manager/
 │
 ├── feature/                                  # Self-contained vertical feature slices (UI + ViewModel + State)
 │   ├── dashboard/                            # Implemented: home dashboard, live storage volumes & permission gating
-│   ├── browser/                              # Implemented (files & folders): directory browsing, breadcrumbs, fast scroll
+│   ├── browser/                              # Implemented (files, folders, list/grid view): directory browsing, breadcrumbs, fast scroll
 │   ├── operations/                           # Copy, move, rename, delete, conflict dialog, progress queue
 │   ├── search/                               # Fast cancellable offline search & metadata filters
 │   ├── storage/                              # Storage volumes overview & disk usage analyzer

@@ -32,7 +32,10 @@ class MainActivity : ComponentActivity() {
             }
 
             FileManagerTheme(themeMode = themeMode) {
-                FileManagerNavHost(storageRepository = app.storageRepository)
+                FileManagerNavHost(
+                    storageRepository = app.storageRepository,
+                    browserPreferencesRepository = app.browserPreferencesRepository,
+                )
             }
         }
     }

@@ -17,15 +17,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.fossified.filemanager.core.model.BrowserViewMode
 
 /**
- * Toolbar chrome matching `image_reference/folder.jpg`.
- * Mode/sort dropdowns, new folder, and grid toggle are intentionally deferred (visual placeholders only).
+ * Toolbar chrome matching the reference layouts.
+ * View mode toggle (list/grid) is interactive and persisted; dropdowns and new folder remain placeholders for later phases.
  */
 @Composable
 fun BrowserToolbar(
+    viewMode: BrowserViewMode,
+    onToggleViewMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val toggleDescription = if (viewMode == BrowserViewMode.LIST) {
+        "Switch to grid view"
+    } else {
+        "Switch to list view"
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -52,13 +61,20 @@ fun BrowserToolbar(
         }
 
         IconButton(
-            onClick = {},
-            modifier = Modifier.semantics { contentDescription = "Grid view" },
+            onClick = onToggleViewMode,
+            modifier = Modifier.semantics { contentDescription = toggleDescription },
         ) {
-            GridViewGlyph(
-                tint = MaterialTheme.colorScheme.onSurface,
-                size = 18.dp,
-            )
+            if (viewMode == BrowserViewMode.LIST) {
+                GridViewGlyph(
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    size = 18.dp,
+                )
+            } else {
+                ListViewGlyph(
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    size = 19.dp,
+                )
+            }
         }
     }
 }
