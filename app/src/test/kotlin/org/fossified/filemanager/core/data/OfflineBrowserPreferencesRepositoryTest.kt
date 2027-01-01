@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.fossified.filemanager.core.datastore.BrowserPreferencesDataSource
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.junit.Assert.assertEquals
@@ -57,6 +59,22 @@ class OfflineBrowserPreferencesRepositoryTest {
         BrowserSortOption.entries.forEach { option ->
             repo.setSortOption(option)
             assertEquals(option, repo.sortOption.first())
+        }
+    }
+
+    @Test
+    fun persistsDisplayModesAndAppSortOptions() = runTest {
+        val repo = createRepository(backgroundScope)
+        assertEquals(BrowserDisplayMode.SYSTEM, repo.displayMode.first())
+        assertEquals(BrowserAppSortOption.BY_ITEM_COUNT, repo.appSortOption.first())
+
+        BrowserDisplayMode.entries.forEach { mode ->
+            repo.setDisplayMode(mode)
+            assertEquals(mode, repo.displayMode.first())
+        }
+        BrowserAppSortOption.entries.forEach { option ->
+            repo.setAppSortOption(option)
+            assertEquals(option, repo.appSortOption.first())
         }
     }
 

@@ -1,6 +1,7 @@
 package org.fossified.filemanager.core.data
 
 import kotlinx.coroutines.flow.Flow
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.StorageVolumeInfo
 
@@ -16,7 +17,12 @@ interface StorageRepository {
         directoryPath: String,
         allowedRootPath: String,
         showHidden: Boolean = true,
+        displayMode: BrowserDisplayMode = BrowserDisplayMode.SYSTEM,
     ): DirectoryResult
+
+    suspend fun listAppFolders(
+        allowedRootPath: String,
+    ): DirectoryResult = DirectoryResult.Success(allowedRootPath, emptyList())
 
     suspend fun countDirectChildren(
         directoryPath: String,

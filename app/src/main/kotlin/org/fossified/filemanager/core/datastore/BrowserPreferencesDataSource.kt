@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 
@@ -48,6 +50,18 @@ class BrowserPreferencesDataSource(
         }
         .distinctUntilChanged()
 
+    val displayMode: Flow<BrowserDisplayMode> = safeData
+        .map { preferences ->
+            BrowserDisplayMode.fromStorageKey(preferences[DISPLAY_MODE_KEY])
+        }
+        .distinctUntilChanged()
+
+    val appSortOption: Flow<BrowserAppSortOption> = safeData
+        .map { preferences ->
+            BrowserAppSortOption.fromStorageKey(preferences[APP_SORT_OPTION_KEY])
+        }
+        .distinctUntilChanged()
+
     suspend fun setViewMode(mode: BrowserViewMode) {
         dataStore.edit { preferences ->
             preferences[VIEW_MODE_KEY] = mode.storageKey
@@ -60,8 +74,22 @@ class BrowserPreferencesDataSource(
         }
     }
 
+    suspend fun setDisplayMode(mode: BrowserDisplayMode) {
+        dataStore.edit { preferences ->
+            preferences[DISPLAY_MODE_KEY] = mode.storageKey
+        }
+    }
+
+    suspend fun setAppSortOption(option: BrowserAppSortOption) {
+        dataStore.edit { preferences ->
+            preferences[APP_SORT_OPTION_KEY] = option.storageKey
+        }
+    }
+
     companion object {
         internal val VIEW_MODE_KEY = stringPreferencesKey("view_mode")
         internal val SORT_OPTION_KEY = stringPreferencesKey("sort_option")
+        internal val DISPLAY_MODE_KEY = stringPreferencesKey("display_mode")
+        internal val APP_SORT_OPTION_KEY = stringPreferencesKey("app_sort_option")
     }
 }

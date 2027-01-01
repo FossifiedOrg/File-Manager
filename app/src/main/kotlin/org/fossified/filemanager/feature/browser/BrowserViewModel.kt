@@ -9,12 +9,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
@@ -50,10 +53,26 @@ class BrowserViewModel(
     private var loadJob: Job? = null
     private var childCountJob: Job? = null
     private var loadingIndicatorJob: Job? = null
+    private var appFolderRootPath: String? = null
 
     init {
-        observePreferences()
-        loadDirectory(normalizedRoot)
+        viewModelScope.launch {
+            val initialViewMode = browserPreferencesRepository.viewMode.first()
+            val initialDisplayMode = browserPreferencesRepository.displayMode.first()
+            val initialSort = browserPreferencesRepository.sortOption.first()
+            val initialAppSort = browserPreferencesRepository.appSortOption.first()
+
+            _uiState.update {
+                it.copy(
+                    viewMode = initialViewMode,
+                    displayMode = initialDisplayMode,
+                    sortOption = initialSort,
+                    appSortOption = initialAppSort,
+                )
+            }
+            loadCurrent(normalizedRoot, initialDisplayMode)
+            observePreferences()
+        }
         observeVolumeChanges()
     }
 
@@ -65,12 +84,36 @@ class BrowserViewModel(
         }
     }
 
+    fun selectDisplayMode(mode: BrowserDisplayMode) {
+        if (_uiState.value.displayMode == mode) return
+        appFolderRootPath = null
+        // Clear previous mode's items immediately so stale files never flash under App mode chrome.
+        _uiState.update {
+            it.copy(
+                displayMode = mode,
+                entries = emptyList(),
+                errorKind = null,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.setDisplayMode(mode)
+        }
+        // App mode always shows top-level virtual app folders at volume root.
+        val targetPath = if (mode == BrowserDisplayMode.APP) normalizedRoot else _uiState.value.currentPath
+        loadCurrent(targetPath, mode)
+    }
+
     fun selectSortOption(option: BrowserSortOption) {
         if (_uiState.value.sortOption == option) return
         _uiState.update { state ->
             state.copy(
                 sortOption = option,
-                entries = FileEntrySorter.sort(state.entries, option),
+                entries = if (state.isAppModeRoot) {
+                    state.entries
+                } else {
+                    FileEntrySorter.sort(state.entries, option)
+                },
             )
         }
         viewModelScope.launch {
@@ -78,36 +121,43 @@ class BrowserViewModel(
         }
     }
 
-    private fun observePreferences() {
-        viewModelScope.launch {
-            browserPreferencesRepository.viewMode.collect { mode ->
-                _uiState.update { it.copy(viewMode = mode) }
-            }
+    fun selectAppSortOption(option: BrowserAppSortOption) {
+        if (_uiState.value.appSortOption == option) return
+        _uiState.update { state ->
+            state.copy(
+                appSortOption = option,
+                entries = if (state.isAppModeRoot) {
+                    FileEntrySorter.sortAppFolders(state.entries, option)
+                } else {
+                    state.entries
+                },
+            )
         }
         viewModelScope.launch {
-            browserPreferencesRepository.sortOption.collect { option ->
-                _uiState.update { state ->
-                    if (state.sortOption == option) {
-                        state
-                    } else {
-                        state.copy(
-                            sortOption = option,
-                            entries = FileEntrySorter.sort(state.entries, option),
-                        )
-                    }
-                }
-            }
+            browserPreferencesRepository.setAppSortOption(option)
         }
     }
 
     fun openFolder(entry: FileEntry) {
         if (!entry.isDirectory) return
-        loadDirectory(entry.path)
+        if (_uiState.value.isAppModeRoot) {
+            appFolderRootPath = entry.path.trimEnd('/')
+            loadDirectory(
+                targetPath = entry.path,
+                displayMode = BrowserDisplayMode.APP,
+                overrideTitle = entry.name,
+            )
+        } else {
+            loadCurrent(entry.path, _uiState.value.displayMode)
+        }
     }
 
     fun navigateToBreadcrumb(path: String) {
         if (path == _uiState.value.currentPath) return
-        loadDirectory(path)
+        if (path == normalizedRoot && _uiState.value.displayMode == BrowserDisplayMode.APP) {
+            appFolderRootPath = null
+        }
+        loadCurrent(path, _uiState.value.displayMode)
     }
 
     /**
@@ -117,21 +167,29 @@ class BrowserViewModel(
     fun navigateUp(): Boolean {
         val current = _uiState.value.currentPath.trimEnd('/').ifEmpty { "/" }
         if (current == normalizedRoot) return false
+
+        val appRoot = appFolderRootPath
+        if (appRoot != null && _uiState.value.displayMode == BrowserDisplayMode.APP && current == appRoot) {
+            appFolderRootPath = null
+            loadCurrent(normalizedRoot, BrowserDisplayMode.APP)
+            return true
+        }
+
         val parent = File(current).parent ?: return false
         val safeParent = if (parent.length < normalizedRoot.length) normalizedRoot else parent
-        loadDirectory(safeParent)
+        loadCurrent(safeParent, _uiState.value.displayMode)
         return true
     }
 
     fun refresh() {
-        loadDirectory(_uiState.value.currentPath)
+        loadCurrent(_uiState.value.currentPath, _uiState.value.displayMode)
     }
 
     fun onPermissionChecked(accessState: StorageAccessState) {
         if (accessState == StorageAccessState.GRANTED) {
             _uiState.update { it.copy(permissionDialogState = null) }
             if (_uiState.value.errorKind == BrowserErrorKind.PERMISSION_DENIED) {
-                loadDirectory(_uiState.value.currentPath)
+                loadCurrent(_uiState.value.currentPath, _uiState.value.displayMode)
             }
         } else {
             cancelJobs()
@@ -154,6 +212,57 @@ class BrowserViewModel(
         _uiState.update { it.copy(permissionDialogState = null) }
     }
 
+    private fun observePreferences() {
+        viewModelScope.launch {
+            browserPreferencesRepository.viewMode.collect { mode ->
+                _uiState.update { it.copy(viewMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.sortOption.collect { option ->
+                _uiState.update { state ->
+                    if (state.sortOption == option) {
+                        state
+                    } else {
+                        state.copy(
+                            sortOption = option,
+                            entries = if (state.isAppModeRoot) {
+                                state.entries
+                            } else {
+                                FileEntrySorter.sort(state.entries, option)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.appSortOption.collect { option ->
+                _uiState.update { state ->
+                    if (state.appSortOption == option) {
+                        state
+                    } else {
+                        state.copy(
+                            appSortOption = option,
+                            entries = if (state.isAppModeRoot) {
+                                FileEntrySorter.sortAppFolders(state.entries, option)
+                            } else {
+                                state.entries
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            browserPreferencesRepository.displayMode.collect { mode ->
+                if (_uiState.value.displayMode != mode) {
+                    selectDisplayMode(mode)
+                }
+            }
+        }
+    }
+
     private fun observeVolumeChanges() {
         viewModelScope.launch {
             storageRepository.observeVolumeChanges().collect {
@@ -170,21 +279,63 @@ class BrowserViewModel(
                         )
                     }
                 } else if (_uiState.value.errorKind == BrowserErrorKind.NOT_FOUND && stillMounted) {
-                    loadDirectory(normalizedRoot)
+                    loadCurrent(normalizedRoot, _uiState.value.displayMode)
                 }
             }
         }
     }
 
-    private fun loadDirectory(targetPath: String) {
+    private fun loadCurrent(targetPath: String, displayMode: BrowserDisplayMode) {
+        val normalizedTarget = targetPath.trimEnd('/').ifEmpty { "/" }
+        if (displayMode == BrowserDisplayMode.APP && normalizedTarget == normalizedRoot) {
+            loadAppFolders()
+        } else {
+            loadDirectory(targetPath = normalizedTarget, displayMode = displayMode)
+        }
+    }
+
+    private fun loadAppFolders() {
+        cancelJobs()
+        _uiState.update {
+            it.copy(
+                currentPath = normalizedRoot,
+                currentTitle = volumeLabel,
+                breadcrumbs = buildBreadcrumbs(normalizedRoot, normalizedRoot, volumeLabel),
+                errorKind = null,
+                errorMessage = null,
+            )
+        }
+
+        loadingIndicatorJob = viewModelScope.launch {
+            delay(150L)
+            _uiState.update { it.copy(isLoading = true) }
+        }
+
+        loadJob = viewModelScope.launch {
+            val result = storageRepository.listAppFolders(allowedRootPath = normalizedRoot)
+            loadingIndicatorJob?.cancel()
+            handleDirectoryResult(
+                result = result,
+                showHiddenForCounts = false,
+                isAppModeRoot = true,
+            )
+        }
+    }
+
+    private fun loadDirectory(
+        targetPath: String,
+        displayMode: BrowserDisplayMode,
+        overrideTitle: String? = null,
+    ) {
         cancelJobs()
         val normalizedTarget = targetPath.trimEnd('/').ifEmpty { "/" }
-        val newTitle = if (normalizedTarget == normalizedRoot) {
+        val newTitle = overrideTitle ?: if (normalizedTarget == normalizedRoot) {
             volumeLabel
         } else {
             normalizedTarget.substringAfterLast('/')
         }
         val breadcrumbs = buildBreadcrumbs(normalizedRoot, normalizedTarget, volumeLabel)
+        val showHidden = displayMode == BrowserDisplayMode.SYSTEM
 
         _uiState.update {
             it.copy(
@@ -196,7 +347,6 @@ class BrowserViewModel(
             )
         }
 
-        // Delay spinner briefly so fast directories render instantaneously without flicker.
         loadingIndicatorJob = viewModelScope.launch {
             delay(150L)
             _uiState.update { it.copy(isLoading = true) }
@@ -206,67 +356,90 @@ class BrowserViewModel(
             val result = storageRepository.listDirectory(
                 directoryPath = normalizedTarget,
                 allowedRootPath = normalizedRoot,
-                showHidden = true,
+                showHidden = showHidden,
+                displayMode = displayMode,
             )
             loadingIndicatorJob?.cancel()
+            handleDirectoryResult(
+                result = result,
+                showHiddenForCounts = showHidden,
+                isAppModeRoot = false,
+            )
+        }
+    }
 
-            when (result) {
-                is DirectoryResult.Success -> {
-                    _uiState.update { state ->
-                        state.copy(
-                            entries = FileEntrySorter.sort(result.entries, state.sortOption),
-                            isLoading = false,
-                            errorKind = null,
-                            errorMessage = null,
-                        )
+    private fun handleDirectoryResult(
+        result: DirectoryResult,
+        showHiddenForCounts: Boolean,
+        isAppModeRoot: Boolean,
+    ) {
+        when (result) {
+            is DirectoryResult.Success -> {
+                _uiState.update { state ->
+                    val sorted = if (isAppModeRoot) {
+                        FileEntrySorter.sortAppFolders(result.entries, state.appSortOption)
+                    } else {
+                        FileEntrySorter.sort(result.entries, state.sortOption)
                     }
-                    loadChildCountsAsync(result.path, result.entries)
+                    state.copy(
+                        entries = sorted,
+                        isLoading = false,
+                        errorKind = null,
+                        errorMessage = null,
+                    )
                 }
-                is DirectoryResult.Restricted -> {
-                    _uiState.update {
-                        it.copy(
-                            entries = emptyList(),
-                            isLoading = false,
-                            errorKind = BrowserErrorKind.RESTRICTED,
-                            errorMessage = "Android restricts direct access to this system folder on Android 11 and later.",
-                        )
-                    }
+                if (!isAppModeRoot) {
+                    loadChildCountsAsync(result.path, result.entries, showHiddenForCounts)
                 }
-                DirectoryResult.PermissionDenied -> {
-                    _uiState.update {
-                        it.copy(
-                            entries = emptyList(),
-                            isLoading = false,
-                            errorKind = BrowserErrorKind.PERMISSION_DENIED,
-                            errorMessage = "Storage permission is required to view files.",
-                        )
-                    }
+            }
+            is DirectoryResult.Restricted -> {
+                _uiState.update {
+                    it.copy(
+                        entries = emptyList(),
+                        isLoading = false,
+                        errorKind = BrowserErrorKind.RESTRICTED,
+                        errorMessage = "Android restricts direct access to this system folder on Android 11 and later.",
+                    )
                 }
-                is DirectoryResult.NotFound -> {
-                    _uiState.update {
-                        it.copy(
-                            entries = emptyList(),
-                            isLoading = false,
-                            errorKind = BrowserErrorKind.NOT_FOUND,
-                            errorMessage = "This folder is no longer available.",
-                        )
-                    }
+            }
+            DirectoryResult.PermissionDenied -> {
+                _uiState.update {
+                    it.copy(
+                        entries = emptyList(),
+                        isLoading = false,
+                        errorKind = BrowserErrorKind.PERMISSION_DENIED,
+                        errorMessage = "Storage permission is required to view files.",
+                    )
                 }
-                is DirectoryResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            entries = emptyList(),
-                            isLoading = false,
-                            errorKind = BrowserErrorKind.GENERIC,
-                            errorMessage = result.message,
-                        )
-                    }
+            }
+            is DirectoryResult.NotFound -> {
+                _uiState.update {
+                    it.copy(
+                        entries = emptyList(),
+                        isLoading = false,
+                        errorKind = BrowserErrorKind.NOT_FOUND,
+                        errorMessage = "This folder is no longer available.",
+                    )
+                }
+            }
+            is DirectoryResult.Error -> {
+                _uiState.update {
+                    it.copy(
+                        entries = emptyList(),
+                        isLoading = false,
+                        errorKind = BrowserErrorKind.GENERIC,
+                        errorMessage = result.message,
+                    )
                 }
             }
         }
     }
 
-    private fun loadChildCountsAsync(directoryPath: String, entries: List<FileEntry>) {
+    private fun loadChildCountsAsync(
+        directoryPath: String,
+        entries: List<FileEntry>,
+        showHidden: Boolean,
+    ) {
         val pendingDirs = entries.filter { it.isDirectory && it.childCount == null }
         if (pendingDirs.isEmpty()) return
 
@@ -278,12 +451,12 @@ class BrowserViewModel(
                         storageRepository.countDirectChildren(
                             directoryPath = dir.path,
                             allowedRootPath = normalizedRoot,
-                            showHidden = true,
+                            showHidden = showHidden,
                         )
                     } ?: return@launch
 
                     _uiState.update { state ->
-                        if (state.currentPath != directoryPath) {
+                        if (state.currentPath != directoryPath || state.isAppModeRoot) {
                             state
                         } else {
                             state.copy(

@@ -3,6 +3,7 @@ package org.fossified.filemanager.core.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.fossified.filemanager.core.common.AppDispatchers
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.StorageVolumeInfo
 import org.fossified.filemanager.core.storage.FileSystemDataSource
@@ -26,12 +27,20 @@ class LocalStorageRepository(
         directoryPath: String,
         allowedRootPath: String,
         showHidden: Boolean,
+        displayMode: BrowserDisplayMode,
     ): DirectoryResult = withContext(dispatchers.io) {
         fileSystemDataSource.listDirectory(
             directoryPath = directoryPath,
             allowedRootPath = allowedRootPath,
             showHidden = showHidden,
+            displayMode = displayMode,
         )
+    }
+
+    override suspend fun listAppFolders(
+        allowedRootPath: String,
+    ): DirectoryResult = withContext(dispatchers.io) {
+        fileSystemDataSource.listAppFolders(allowedRootPath = allowedRootPath)
     }
 
     override suspend fun countDirectChildren(

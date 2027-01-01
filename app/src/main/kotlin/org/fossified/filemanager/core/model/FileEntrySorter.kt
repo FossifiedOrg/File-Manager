@@ -12,6 +12,24 @@ object FileEntrySorter {
         return entries.sortedWith(comparatorFor(sortOption))
     }
 
+    fun sortAppFolders(
+        entries: List<FileEntry>,
+        sortOption: BrowserAppSortOption,
+    ): List<FileEntry> {
+        if (entries.size <= 1) return entries
+        return entries.sortedWith(
+            when (sortOption) {
+                BrowserAppSortOption.BY_ITEM_COUNT -> Comparator { a, b ->
+                    val countCmp = (b.childCount ?: 0).compareTo(a.childCount ?: 0)
+                    if (countCmp != 0) countCmp else compareNaturalIgnoreCase(a.name, b.name)
+                }
+                BrowserAppSortOption.BY_NAME -> Comparator { a, b ->
+                    compareNaturalIgnoreCase(a.name, b.name)
+                }
+            },
+        )
+    }
+
     fun comparatorFor(sortOption: BrowserSortOption): Comparator<FileEntry> = Comparator { a, b ->
         // Keep folders grouped ahead of files across all sort modes.
         if (a.isDirectory != b.isDirectory) {

@@ -40,6 +40,25 @@ enum class FileCategory {
 }
 
 /**
+ * Visual badge drawn on yellow folder faces in [BrowserDisplayMode.APP].
+ */
+enum class AppFolderBadge {
+    ALBUMS,
+    SCREENSHOTS,
+    WHATSAPP,
+    WHATSAPP_BUSINESS,
+    TELEGRAM,
+    INSTAGRAM,
+    DOWNLOADS,
+    MUSIC,
+    VIDEOS,
+    DOCUMENTS,
+    PHONE_SERVICES,
+    ARCHIVES,
+    GENERIC,
+}
+
+/**
  * Pure Kotlin representation of a single file or directory entry.
  */
 data class FileEntry(
@@ -51,4 +70,5 @@ data class FileEntry(
     val childCount: Int? = null,
     val category: FileCategory = FileCategory.fromFileName(name, isDirectory),
     val isHidden: Boolean = name.startsWith('.'),
+    val appBadge: AppFolderBadge? = null,
 )
