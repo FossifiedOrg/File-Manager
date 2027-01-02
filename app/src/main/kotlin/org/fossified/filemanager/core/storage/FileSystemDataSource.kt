@@ -19,6 +19,7 @@ class FileSystemDataSource(
     private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     private val childCountCache = ConcurrentHashMap<String, CachedCount>()
+    private val appFoldersCache = ConcurrentHashMap<String, CachedAppFolders>()
 
     fun listDirectory(
         directoryPath: String,
@@ -62,43 +63,43 @@ class FileSystemDataSource(
 
         val isAtVolumeRoot = resolved.path == rootResolved.path
         val effectiveShowHidden = showHidden && displayMode == BrowserDisplayMode.SYSTEM
+        val entries = ArrayList<FileEntry>(rawFiles.size)
 
-        val entries = rawFiles
-            .asSequence()
-            .filter { file ->
-                val isHidden = file.name.startsWith('.')
-                if (!effectiveShowHidden && isHidden) return@filter false
-                if (displayMode == BrowserDisplayMode.FEATURED && isAtVolumeRoot && file.isDirectory) {
-                    return@filter file.name.lowercase() in FEATURED_ROOT_FOLDERS
-                }
-                true
+        for (file in rawFiles) {
+            val name = file.name
+            if (!effectiveShowHidden && name.startsWith('.')) continue
+            val isDir = file.isDirectory
+            if (displayMode == BrowserDisplayMode.FEATURED && isAtVolumeRoot && isDir) {
+                if (name.lowercase() !in FEATURED_ROOT_FOLDERS) continue
             }
-            .map { file ->
-                val isDir = file.isDirectory
-                val lastMod = file.lastModified()
-                val cachedCount = if (isDir) {
-                    lookupCachedCount(file.path, lastMod, effectiveShowHidden)
-                } else {
-                    null
-                }
+            val lastMod = file.lastModified()
+            val cachedCount = if (isDir) {
+                lookupCachedCount(file.path, lastMod, effectiveShowHidden)
+            } else {
+                null
+            }
+            entries.add(
                 FileEntry(
-                    name = file.name,
+                    name = name,
                     path = file.path,
                     isDirectory = isDir,
                     sizeBytes = if (isDir) 0L else file.length().coerceAtLeast(0L),
                     lastModifiedMillis = lastMod,
                     childCount = cachedCount,
-                )
-            }
-            .sortedWith(FileEntrySorter.comparatorFor(BrowserSortOption.DEFAULT))
-            .toList()
+                ),
+            )
+        }
 
+        if (entries.size > 1) {
+            entries.sortWith(FileEntrySorter.comparatorFor(BrowserSortOption.DEFAULT))
+        }
         return DirectoryResult.Success(path = resolved.path, entries = entries)
     }
 
     /**
      * Discovers non-empty app/media folders strictly within [allowedRootPath] for [BrowserDisplayMode.APP].
-     * Never reads OS-restricted `Android/data` or `Android/obb`.
+     * Never reads OS-restricted `Android/data` or `Android/obb`. Uses a short in-memory TTL cache
+     * so mode toggles feel instant without sacrificing freshness.
      */
     fun listAppFolders(allowedRootPath: String): DirectoryResult {
         val rootResolved = PathValidator.resolveWithinRoot(allowedRootPath, allowedRootPath)
@@ -109,6 +110,13 @@ class FileSystemDataSource(
         }
         if (!rootResolved.isDirectory) {
             return DirectoryResult.Error(rootResolved.path, "Selected path is not a folder.")
+        }
+
+        val now = System.currentTimeMillis()
+        appFoldersCache[rootResolved.path]?.let { cached ->
+            if (now - cached.cachedAtMillis < APP_FOLDERS_CACHE_TTL_MS) {
+                return DirectoryResult.Success(path = rootResolved.path, entries = cached.entries)
+            }
         }
 
         val results = mutableListOf<FileEntry>()
@@ -158,7 +166,14 @@ class FileSystemDataSource(
                 }
         }
 
+        appFoldersCache[rootResolved.path] = CachedAppFolders(now, results)
         return DirectoryResult.Success(path = rootResolved.path, entries = results)
+    }
+
+    /** Clears cached directory and app-folder counts (call after local mutations). */
+    fun invalidateCaches() {
+        childCountCache.clear()
+        appFoldersCache.clear()
     }
 
     /** Counts direct entries inside [directoryPath] and caches by `(path, lastModified, showHidden)`. */
@@ -197,11 +212,14 @@ class FileSystemDataSource(
         maxCount: Int,
     ): Int {
         var count = 0
-        val stack = ArrayDeque<Pair<File, Int>>()
-        stack.addLast(directory to 0)
+        val dirStack = ArrayDeque<File>()
+        val depthStack = ArrayDeque<Int>()
+        dirStack.addLast(directory)
+        depthStack.addLast(0)
 
-        while (stack.isNotEmpty() && count < maxCount) {
-            val (dir, depth) = stack.removeLast()
+        while (dirStack.isNotEmpty() && count < maxCount) {
+            val dir = dirStack.removeLast()
+            val depth = depthStack.removeLast()
             val children = try {
                 dir.listFiles()
             } catch (_: SecurityException) {
@@ -212,7 +230,8 @@ class FileSystemDataSource(
                 if (child.name.startsWith('.')) continue
                 if (child.isDirectory) {
                     if (depth < maxDepth) {
-                        stack.addLast(child to (depth + 1))
+                        dirStack.addLast(child)
+                        depthStack.addLast(depth + 1)
                     }
                 } else {
                     count++
@@ -255,6 +274,11 @@ class FileSystemDataSource(
         val count: Int,
     )
 
+    private data class CachedAppFolders(
+        val cachedAtMillis: Long,
+        val entries: List<FileEntry>,
+    )
+
     private data class AppFolderSpec(
         val relativePath: String,
         val displayName: String,
@@ -262,6 +286,8 @@ class FileSystemDataSource(
     )
 
     companion object {
+        private const val APP_FOLDERS_CACHE_TTL_MS = 30_000L
+
         /** Standard user-facing root folders shown in [BrowserDisplayMode.FEATURED]. */
         val FEATURED_ROOT_FOLDERS: Set<String> = setOf(
             "dcim",

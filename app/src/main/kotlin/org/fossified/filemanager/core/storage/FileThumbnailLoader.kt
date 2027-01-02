@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
@@ -95,6 +96,19 @@ class FileThumbnailLoader(
         memoryCache.evictAll()
     }
 
+    /**
+     * Releases half or all cached thumbnail bitmaps when Android signals memory pressure,
+     * keeping background memory footprint minimal on low-RAM devices.
+     */
+    fun trimToFraction(fraction: Float) {
+        val targetBytes = (maxCacheBytes * fraction.coerceIn(0f, 1f)).toInt()
+        if (targetBytes <= 0) {
+            memoryCache.evictAll()
+        } else {
+            memoryCache.trimToSize(targetBytes)
+        }
+    }
+
     private fun decodeImageThumbnail(file: File, targetPx: Int): Bitmap? {
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -149,19 +163,18 @@ class FileThumbnailLoader(
         val height = source.height
         val minSide = minOf(width, height)
         if (minSide <= 0) return source
-        // Keep bitmap compact without upscaling tiny thumbnails unnecessarily.
         val outSide = minOf(minSide, targetPx * 2)
         val x = (width - minSide) / 2
         val y = (height - minSide) / 2
         if (x == 0 && y == 0 && width == outSide && height == outSide) return source
         return try {
-            val cropped = Bitmap.createBitmap(source, x, y, minSide, minSide)
+            // Single-pass crop + downscale avoids allocating an intermediate full-size bitmap.
             val result = if (minSide > outSide) {
-                Bitmap.createScaledBitmap(cropped, outSide, outSide, true).also {
-                    if (it !== cropped) cropped.recycle()
-                }
+                val factor = outSide.toFloat() / minSide.toFloat()
+                val matrix = Matrix().apply { postScale(factor, factor) }
+                Bitmap.createBitmap(source, x, y, minSide, minSide, matrix, true)
             } else {
-                cropped
+                Bitmap.createBitmap(source, x, y, minSide, minSide)
             }
             if (result !== source) source.recycle()
             result
@@ -244,7 +257,7 @@ class FileThumbnailLoader(
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             val bmp = drawable.bitmap
             return if (bmp.width > targetPx || bmp.height > targetPx) {
-                Bitmap.createScaledBitmap(bmp, targetPx, targetPx, true)
+                bmp.scale(targetPx, targetPx)
             } else {
                 bmp
             }

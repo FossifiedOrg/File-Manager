@@ -4,6 +4,29 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-015 — Performance & Memory Optimizations Across Browser, Sorter, and Thumbnails
+
+- **Component:** `core/model`, `core/storage`, `FileManagerApp.kt`, `feature/browser`
+- **Status:** Implemented and verified
+- **Description:**
+  - **Zero-allocation natural sort** (`FileEntrySorter.compareNaturalIgnoreCase`): compares numeric runs and leading zeros strictly by index with zero substring/string allocations during `TimSort` on large directories.
+  - **Batched child-count updates** (`BrowserViewModel.loadChildCountsAsync`): accumulates completed subfolder counts in a `ConcurrentHashMap` and flushes into `StateFlow` at ~80 ms intervals (plus a final flush on completion), eliminating O(N²) full-list diffs on directories with many subfolders.
+  - **Parallel initial preferences load** (`BrowserViewModel.init`): combines `viewMode`, `displayMode`, `sortOption`, and `appSortOption` in a single `combine(...).first()` snapshot instead of 4 sequential emissions.
+  - **Leaner directory & App mode scans** (`FileSystemDataSource`): avoids redundant `Pair` allocations in recursive counts, checks `isDirectory` once per entry, pre-sizes result `ArrayList`, caches App-mode discovery for 30 s (`invalidateCaches()` helper added), and drops `Sequence` overhead on hot loops.
+  - **Leaner bitmap memory & system trim hooks** (`FileThumbnailLoader` + `FileManagerApp`): performs single-pass `Matrix` center-crop + downscale (halving peak bitmap allocation during scroll), switched APK icon scaling to `Bitmap.scale` KTX (clearing 1 lint hint), and wired `onTrimMemory`/`onLowMemory` to trim or evict the thumbnail cache under memory pressure.
+  - **Reduced Compose recomposition overhead** (`BrowserUiState`, `BrowserScreen`): zero-allocation `allSelectableSelected` loop and memoized `tagsByPath` map for O(1) per-row/tile tag lookups.
+- **Files modified:**
+  - `FileManagerApp.kt`
+  - `core/model/FileEntrySorter.kt`
+  - `core/storage/FileSystemDataSource.kt`, `core/storage/FileThumbnailLoader.kt`
+  - `feature/browser/BrowserUiState.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`
+  - `CHANGELOG.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug --no-daemon`: **PASS** (**76/76** unit tests, `lintDebug` 0 errors / 7 total notices — down from 8).
+  - `./gradlew connectedDebugAndroidTest --no-daemon` (Nokia 4.2 awake): **PASS** (**16/16** device tests).
+  - R8 release APK (`2.9 MB`) cold launch on Nokia 4.2: `989 ms` → `985 ms` → `921 ms`; Phone storage smoke test clean with `0` app exceptions in `logcat`.
+
 ### CHG-014 — Add Offline Image, PDF, and APK Thumbnails (List & Grid Modes)
 
 - **Component:** `core/storage/FileThumbnailLoader.kt`, `FileManagerApp.kt`, `feature/browser` (`FileThumbnail.kt`, `BrowserEntryRow`, `BrowserEntryGridTile`, `BrowserScreen`, `BrowserRoute`), tests

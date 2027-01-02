@@ -76,8 +76,14 @@ data class BrowserUiState(
 
     val allSelectableSelected: Boolean
         get() {
-            val selectable = selectableEntries
-            return selectable.isNotEmpty() && selectable.all { it.path in selectedPaths }
+            if (selectedPaths.isEmpty() || entries.isEmpty()) return false
+            var selectableCount = 0
+            for (entry in entries) {
+                if (PathValidator.isSystemProtectedPath(entry.path, rootPath)) continue
+                selectableCount++
+                if (entry.path !in selectedPaths) return false
+            }
+            return selectableCount > 0
         }
 
     val selectedEntries: List<FileEntry>

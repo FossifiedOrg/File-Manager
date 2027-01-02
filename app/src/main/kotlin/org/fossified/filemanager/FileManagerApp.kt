@@ -1,6 +1,7 @@
 package org.fossified.filemanager
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import org.fossified.filemanager.core.common.AppDispatchers
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.ClipboardStore
@@ -53,6 +54,7 @@ class FileManagerApp : Application() {
     }
 
     val thumbnailLoader: FileThumbnailLoader by lazy {
+        thumbnailLoaderInitialized = true
         FileThumbnailLoader(
             appContext = applicationContext,
             dispatchers = dispatchers,
@@ -65,5 +67,23 @@ class FileManagerApp : Application() {
             fileSystemDataSource = FileSystemDataSource(),
             dispatchers = dispatchers,
         )
+    }
+
+    private var thumbnailLoaderInitialized = false
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (!thumbnailLoaderInitialized) return
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> thumbnailLoader.clear()
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> thumbnailLoader.trimToFraction(0.5f)
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        if (thumbnailLoaderInitialized) {
+            thumbnailLoader.clear()
+        }
     }
 }

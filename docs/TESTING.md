@@ -28,7 +28,15 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2027-01-02, CHG-014)
+## Latest Verified Results (2027-01-02, CHG-015)
+
+- `assembleDebug` & `assembleRelease`: **PASS** (R8-shrunk signed APK: `2.9 MB`)
+- `testDebugUnitTest`: **PASS** (**76/76**)
+- `connectedDebugAndroidTest`: **PASS** (**16/16** on Nokia 4.2, Android 11)
+- `lintDebug`: **PASS** (0 errors; 7 total notices — down from 8 after switching APK icon resize to `Bitmap.scale`)
+- Cold launch on Nokia 4.2 (R8 release APK, 3 back-to-back launches post-install): `989 ms` → `985 ms` → `921 ms`; Phone storage smoke test clean with `0` app exceptions in `logcat`.
+
+### Previous Baseline (2027-01-02, CHG-014)
 
 - `assembleDebug` & `assembleRelease`: **PASS**
 - `testDebugUnitTest`: **PASS** (**76/76** — added `FileThumbnailLoaderTest`)

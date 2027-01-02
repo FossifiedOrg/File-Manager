@@ -85,30 +85,51 @@ object FileEntrySorter {
         return name.substring(lastDot + 1).lowercase()
     }
 
-    /** Case-insensitive natural numeric order (e.g., `file2` before `file10`). */
+    /**
+     * Zero-allocation case-insensitive natural numeric order (e.g., `file2` before `file10`).
+     */
     internal fun compareNaturalIgnoreCase(a: String, b: String): Int {
         var i = 0
         var j = 0
-        while (i < a.length && j < b.length) {
+        val lenA = a.length
+        val lenB = b.length
+        while (i < lenA && j < lenB) {
             val ca = a[i]
             val cb = b[j]
-            if (ca.isDigit() && cb.isDigit()) {
-                val startA = i
-                val startB = j
-                while (i < a.length && a[i].isDigit()) i++
-                while (j < b.length && b[j].isDigit()) j++
-                val numA = a.substring(startA, i).trimStart('0').ifEmpty { "0" }
-                val numB = b.substring(startB, j).trimStart('0').ifEmpty { "0" }
-                if (numA.length != numB.length) return numA.length - numB.length
-                val cmp = numA.compareTo(numB)
-                if (cmp != 0) return cmp
+            if (ca in '0'..'9' && cb in '0'..'9') {
+                // Advance past leading zeros in-place without allocating substrings.
+                var zeroEndA = i
+                while (zeroEndA < lenA && a[zeroEndA] == '0') zeroEndA++
+                var endA = zeroEndA
+                while (endA < lenA && a[endA] in '0'..'9') endA++
+
+                var zeroEndB = j
+                while (zeroEndB < lenB && b[zeroEndB] == '0') zeroEndB++
+                var endB = zeroEndB
+                while (endB < lenB && b[endB] in '0'..'9') endB++
+
+                val sigLenA = endA - zeroEndA
+                val sigLenB = endB - zeroEndB
+                if (sigLenA != sigLenB) return sigLenA - sigLenB
+
+                var k = 0
+                while (k < sigLenA) {
+                    val da = a[zeroEndA + k]
+                    val db = b[zeroEndB + k]
+                    if (da != db) return da - db
+                    k++
+                }
+                // Tie-break equal numeric values by keeping shorter leading-zero run? Leave position synced.
+                i = endA
+                j = endB
             } else {
-                val cmp = ca.lowercaseChar().compareTo(cb.lowercaseChar())
-                if (cmp != 0) return cmp
+                val la = if (ca in 'A'..'Z') ca + 32 else ca.lowercaseChar()
+                val lb = if (cb in 'A'..'Z') cb + 32 else cb.lowercaseChar()
+                if (la != lb) return la - lb
                 i++
                 j++
             }
         }
-        return a.length - b.length
+        return lenA - lenB
     }
 }

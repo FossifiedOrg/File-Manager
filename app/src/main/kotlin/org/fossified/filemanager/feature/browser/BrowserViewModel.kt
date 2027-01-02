@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -11,8 +12,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -83,26 +87,27 @@ class BrowserViewModel(
 
     init {
         viewModelScope.launch {
-            val initialViewMode = browserPreferencesRepository.viewMode.first()
-            val initialDisplayMode = browserPreferencesRepository.displayMode.first()
-            val initialSort = browserPreferencesRepository.sortOption.first()
-            val initialAppSort = browserPreferencesRepository.appSortOption.first()
+            val initial = combine(
+                browserPreferencesRepository.viewMode,
+                browserPreferencesRepository.displayMode,
+                browserPreferencesRepository.sortOption,
+                browserPreferencesRepository.appSortOption,
+            ) { viewMode, displayMode, sortOption, appSortOption ->
+                InitialPreferences(viewMode, displayMode, sortOption, appSortOption)
+            }.first()
 
-            _uiState.update {
-                it.copy(
-                    viewMode = initialViewMode,
-                    displayMode = initialDisplayMode,
-                    sortOption = initialSort,
-                    appSortOption = initialAppSort,
-                )
-            }
-            val effectiveMode = if (startDirectory != normalizedRoot && initialDisplayMode == BrowserDisplayMode.APP) {
+            val effectiveMode = if (startDirectory != normalizedRoot && initial.displayMode == BrowserDisplayMode.APP) {
                 BrowserDisplayMode.SYSTEM
             } else {
-                initialDisplayMode
+                initial.displayMode
             }
-            if (effectiveMode != initialDisplayMode) {
-                _uiState.update { it.copy(displayMode = effectiveMode) }
+            _uiState.update {
+                it.copy(
+                    viewMode = initial.viewMode,
+                    displayMode = effectiveMode,
+                    sortOption = initial.sortOption,
+                    appSortOption = initial.appSortOption,
+                )
             }
             loadCurrent(startDirectory, effectiveMode)
             observePreferences()
@@ -111,6 +116,13 @@ class BrowserViewModel(
         observeClipboard()
         observeTags()
     }
+
+    private data class InitialPreferences(
+        val viewMode: BrowserViewMode,
+        val displayMode: BrowserDisplayMode,
+        val sortOption: BrowserSortOption,
+        val appSortOption: BrowserAppSortOption,
+    )
 
     fun toggleViewMode() {
         if (_uiState.value.selectionMode) return
@@ -931,7 +943,44 @@ class BrowserViewModel(
 
         childCountJob = viewModelScope.launch {
             val semaphore = Semaphore(4)
-            pendingDirs.forEach { dir ->
+            val batchUpdates = ConcurrentHashMap<String, Int>()
+
+            fun flushBatch() {
+                if (batchUpdates.isEmpty()) return
+                val snapshot = HashMap<String, Int>(batchUpdates.size)
+                val keys = batchUpdates.keys.toList()
+                for (key in keys) {
+                    val value = batchUpdates.remove(key) ?: continue
+                    snapshot[key] = value
+                }
+                if (snapshot.isEmpty()) return
+                _uiState.update { state ->
+                    if (state.currentPath != directoryPath || state.isAppModeRoot) {
+                        state
+                    } else {
+                        state.copy(
+                            entries = state.entries.map { existing ->
+                                val count = snapshot[existing.path]
+                                if (count != null && existing.childCount != count) {
+                                    existing.copy(childCount = count)
+                                } else {
+                                    existing
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Flush accumulated counts every ~80ms to avoid O(N²) StateFlow/LazyList diffs.
+            val flusher = launch {
+                while (isActive) {
+                    delay(CHILD_COUNT_FLUSH_MILLIS)
+                    flushBatch()
+                }
+            }
+
+            val workers = pendingDirs.map { dir ->
                 launch {
                     val count = semaphore.withPermit {
                         storageRepository.countDirectChildren(
@@ -940,24 +989,13 @@ class BrowserViewModel(
                             showHidden = showHidden,
                         )
                     } ?: return@launch
-
-                    _uiState.update { state ->
-                        if (state.currentPath != directoryPath || state.isAppModeRoot) {
-                            state
-                        } else {
-                            state.copy(
-                                entries = state.entries.map { existing ->
-                                    if (existing.path == dir.path) {
-                                        existing.copy(childCount = count)
-                                    } else {
-                                        existing
-                                    }
-                                },
-                            )
-                        }
-                    }
+                    batchUpdates[dir.path] = count
                 }
             }
+
+            workers.joinAll()
+            flusher.cancel()
+            flushBatch()
         }
     }
 
@@ -969,6 +1007,7 @@ class BrowserViewModel(
 
     companion object {
         private const val WARNING_DISMISS_MILLIS = 2600L
+        private const val CHILD_COUNT_FLUSH_MILLIS = 80L
 
         internal fun buildBreadcrumbs(
             rootPath: String,

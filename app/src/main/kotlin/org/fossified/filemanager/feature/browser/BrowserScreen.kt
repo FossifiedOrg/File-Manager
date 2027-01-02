@@ -118,6 +118,21 @@ fun BrowserScreen(
     }
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val tagsByPath = remember(uiState.availableTags, uiState.tagAssignments) {
+        if (uiState.tagAssignments.isEmpty() || uiState.availableTags.isEmpty()) {
+            emptyMap()
+        } else {
+            val tagById = uiState.availableTags.associateBy { it.id }
+            buildMap(uiState.tagAssignments.size) {
+                uiState.tagAssignments.forEach { (path, ids) ->
+                    val resolved = ids.mapNotNull { tagById[it] }
+                    if (resolved.isNotEmpty()) {
+                        put(path, resolved)
+                    }
+                }
+            }
+        }
+    }
     val containerColor = if (isDark) {
         MaterialTheme.colorScheme.background
     } else {
@@ -220,7 +235,7 @@ fun BrowserScreen(
                                 isAppItem = isAppRoot,
                                 selectionMode = uiState.selectionMode,
                                 isSelected = entry.path in uiState.selectedPaths,
-                                itemTags = uiState.tagsForPath(entry.path),
+                                itemTags = tagsByPath[entry.path].orEmpty(),
                                 thumbnailLoader = thumbnailLoader,
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
@@ -259,7 +274,7 @@ fun BrowserScreen(
                                 isAppItem = isAppRoot,
                                 selectionMode = uiState.selectionMode,
                                 isSelected = entry.path in uiState.selectedPaths,
-                                itemTags = uiState.tagsForPath(entry.path),
+                                itemTags = tagsByPath[entry.path].orEmpty(),
                                 thumbnailLoader = thumbnailLoader,
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
