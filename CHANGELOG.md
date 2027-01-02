@@ -4,6 +4,24 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-013 — Redesign Rename Dialog to Match Reference
+
+- **Component:** `feature/browser/components/BrowserOperationDialogs.kt`, `BrowserScreenTest`
+- **Status:** Implemented and verified
+- **Description:**
+  - Replaced the Material `AlertDialog` / `OutlinedTextField` in `RenameEntryDialog` with a centered rounded `32.dp` modal card matching the uploaded reference:
+    - Centered **`Rename`** title.
+    - Minimal underline `BasicTextField` with warm yellow cursor/selection highlight (`#EAB800`), trailing circular grey `×` clear button, `ImeAction.Done` keyboard submit, stem-only pre-selection, and inline validation errors.
+    - Stacked wide yellow pill **`OK`** button (bold white text) and centered **`Cancel`** button underneath.
+- **Files modified:**
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/browser/components/BrowserOperationDialogs.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/feature/browser/BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (**73/73** unit tests, **15/15** device tests on Nokia 4.2, `lintDebug` 0 errors / 0 new warnings).
+  - Real-device verification on Nokia 4.2 (R8 release APK): visually matched reference screenshot with keyboard open, verified circular `×` clear button, `OK` submission, disk rename (`_rename_ui_test` → `_rename_ui_done`), and zero app exceptions in `logcat`.
+
 ### CHG-012 — Match Empty Folder State, Chrome & Refresh Button to Reference
 
 - **Component:** `feature/browser` (`BrowserEmptyStates`, `BrowserTopBar`, `BrowserToolbar`, `BrowserBreadcrumbBar`, `BrowserScreen`), `BrowserScreenTest`

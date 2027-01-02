@@ -1,10 +1,13 @@
 package org.fossified.filemanager.feature.browser
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
 import org.fossified.filemanager.core.model.AppFolderBadge
 import org.fossified.filemanager.core.model.BrowserAppSortOption
@@ -310,5 +313,49 @@ class BrowserScreenTest {
         composeRule.onNodeWithText("No content").assertIsDisplayed()
         composeRule.onNodeWithText("Refresh").assertIsDisplayed().performClick()
         assertTrue(refreshed)
+    }
+
+    @Test
+    fun rendersRenameDialogWithClearButtonOkAndCancel() {
+        val target = FileEntry("OldFolder", "/storage/emulated/0/OldFolder", true, 0L, 1_793_170_000_000L)
+        var renamedTo: String? = null
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = listOf(target),
+                        selectionMode = true,
+                        selectedPaths = setOf(target.path),
+                        activeDialog = BrowserDialogState.Rename(target),
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                    onConfirmRename = { renamedTo = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Rename").assertIsDisplayed()
+        composeRule.onNodeWithText("OK").assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
+
+        // Clear button empties the input and disables OK.
+        composeRule.onNodeWithContentDescription("Clear text").performClick()
+        composeRule.onNodeWithText("OK").assertIsNotEnabled()
+
+        // Typing a new valid name re-enables OK and confirms the rename.
+        composeRule.onNodeWithText("").performTextInput("NewFolder")
+        composeRule.onNodeWithText("OK").assertIsEnabled().performClick()
+        assertEquals("NewFolder", renamedTo)
     }
 }

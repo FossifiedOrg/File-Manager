@@ -28,7 +28,15 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2027-01-02, CHG-012)
+## Latest Verified Results (2027-01-02, CHG-013)
+
+- `assembleDebug` & `assembleRelease`: **PASS**
+- `testDebugUnitTest`: **PASS** (**73/73**)
+- `connectedDebugAndroidTest`: **PASS** (**15/15** on Nokia 4.2 — added `rendersRenameDialogWithClearButtonOkAndCancel`)
+- `lintDebug`: **PASS** (0 errors, 0 new warnings; 5 baseline informational notices)
+- Real-device verification on Nokia 4.2 (R8 release APK, cold launch `959 ms`): visually matched rounded `32.dp` Rename modal with keyboard open, yellow selection highlight, circular `×` clear button, pill `OK`, and `Cancel`; verified end-to-end rename and zero `logcat` errors.
+
+### Previous Baseline (2027-01-02, CHG-012)
 
 - `assembleDebug` & `assembleRelease`: **PASS**
 - `testDebugUnitTest`: **PASS** (**73/73**)

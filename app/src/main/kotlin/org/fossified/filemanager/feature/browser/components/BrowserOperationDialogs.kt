@@ -17,6 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,9 +33,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +49,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import org.fossified.filemanager.core.common.ByteSizeFormatter
 import org.fossified.filemanager.core.common.DateFormatter
 import org.fossified.filemanager.core.common.FileNameValidator
@@ -144,6 +161,7 @@ fun RenameEntryDialog(
         )
     }
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val validation = remember(fieldValue.text, siblingNames, entry.name) {
         FileNameValidator.validate(
             name = fieldValue.text,
@@ -151,60 +169,164 @@ fun RenameEntryDialog(
             currentName = entry.name,
         )
     }
+    val isValid = validation is FileNameValidator.ValidationResult.Valid
     val errorText = (validation as? FileNameValidator.ValidationResult.Invalid)?.message
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val clearCircleColor = if (isDark) Color(0xFF2D3038) else Color(0xFFECEEF1)
+    val underlineColor = when {
+        errorText != null && fieldValue.text.isNotEmpty() -> Color(0xFFDC2626)
+        isDark -> MaterialTheme.colorScheme.outlineVariant
+        else -> Color(0xFFE5E6EA)
+    }
+    val yellowSelectionColors = remember {
+        TextSelectionColors(
+            handleColor = DashboardFilesActiveYellow,
+            backgroundColor = DashboardFilesActiveYellow.copy(alpha = 0.28f),
+        )
+    }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
+        keyboardController?.show()
     }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(22.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = "Rename",
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
-                    singleLine = true,
-                    isError = errorText != null,
-                    supportingText = if (errorText != null) {
-                        { Text(errorText) }
-                    } else {
-                        null
-                    },
-                    shape = RoundedCornerShape(14.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp, vertical = 30.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Rename",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(modifier = Modifier.height(34.dp))
+
+                CompositionLocalProvider(LocalTextSelectionColors provides yellowSelectionColors) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicTextField(
+                            value = fieldValue,
+                            onValueChange = { fieldValue = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            cursorBrush = SolidColor(DashboardFilesActiveYellow),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = { if (isValid) onConfirm(fieldValue.text) },
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(focusRequester),
+                        )
+
+                        if (fieldValue.text.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(clearCircleColor)
+                                    .clickable {
+                                        fieldValue = TextFieldValue(
+                                            text = "",
+                                            selection = TextRange(0),
+                                        )
+                                    }
+                                    .semantics { contentDescription = "Clear text" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CloseGlyph(
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    size = 10.dp,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(focusRequester),
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(underlineColor),
                 )
+
+                if (errorText != null && fieldValue.text.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = errorText,
+                        color = Color(0xFFDC2626),
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(36.dp))
+
+                Button(
+                    onClick = { onConfirm(fieldValue.text) },
+                    enabled = isValid,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DashboardFilesActiveYellow,
+                        contentColor = Color.White,
+                        disabledContainerColor = DashboardFilesActiveYellow.copy(alpha = 0.45f),
+                        disabledContentColor = Color.White.copy(alpha = 0.85f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(50.dp),
+                ) {
+                    Text(
+                        text = "OK",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(0.55f),
+                ) {
+                    Text(
+                        text = "Cancel",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(fieldValue.text) },
-                enabled = validation is FileNameValidator.ValidationResult.Valid,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DashboardFilesActiveYellow,
-                    contentColor = Color(0xFF1A1C1E),
-                ),
-            ) {
-                Text("Rename", fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
