@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
+import org.fossified.filemanager.core.data.ClipboardStore
 import org.fossified.filemanager.core.data.StorageRepository
 import org.fossified.filemanager.core.model.AppFolderBadge
 import org.fossified.filemanager.core.model.BrowserAppSortOption
@@ -20,7 +21,9 @@ import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
 import org.fossified.filemanager.core.model.FileEntry
+import org.fossified.filemanager.core.model.FileOperationType
 import org.fossified.filemanager.core.model.StorageVolumeInfo
+import org.fossified.filemanager.core.security.PathValidator
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -182,6 +185,57 @@ class BrowserViewModelTest {
         assertEquals("/vol", vm.uiState.value.currentPath)
     }
 
+    @Test
+    fun selectionModeSkipsAndroidShowsWarningAndHandlesBackPrecedence() = runTest {
+        val repo = FakeStorageRepository(includeAndroid = true)
+        val prefs = FakeBrowserPreferencesRepository()
+        val clipboard = ClipboardStore()
+        val vm = BrowserViewModel(
+            volumeId = "primary",
+            volumeLabel = "Phone storage",
+            rootPath = "/vol",
+            storageRepository = repo,
+            browserPreferencesRepository = prefs,
+            clipboardStore = clipboard,
+        )
+        advanceUntilIdle()
+
+        val androidEntry = vm.uiState.value.entries.first { it.name == "Android" }
+        val dcimEntry = vm.uiState.value.entries.first { it.name == "DCIM" }
+
+        vm.enterSelectionMode()
+        assertTrue(vm.uiState.value.selectionMode)
+        assertEquals(0, vm.uiState.value.selectedCount)
+
+        // Select All selects all non-protected items; Android stays unchecked.
+        vm.toggleSelectAll()
+        assertFalse(androidEntry.path in vm.uiState.value.selectedPaths)
+        assertTrue(dcimEntry.path in vm.uiState.value.selectedPaths)
+        assertTrue(vm.uiState.value.allSelectableSelected)
+        assertEquals(3, vm.uiState.value.selectedCount)
+
+        // Tapping Android keeps it unchecked and raises the exact warning pill message.
+        vm.toggleSelection(androidEntry)
+        assertFalse(androidEntry.path in vm.uiState.value.selectedPaths)
+        assertEquals(PathValidator.SYSTEM_DIR_WARNING_MESSAGE, vm.uiState.value.warningMessage)
+
+        // Queue copy stores clipboard and exits selection mode.
+        vm.queueCopySelection()
+        assertFalse(vm.uiState.value.selectionMode)
+        assertEquals(FileOperationType.COPY, clipboard.clipboard.value?.type)
+        assertEquals(3, clipboard.clipboard.value?.items?.size)
+
+        // Back exits dialog first, then selection mode before navigating up.
+        vm.enterSelectionMode(dcimEntry)
+        vm.requestDeleteDialog()
+        assertTrue(vm.uiState.value.activeDialog is BrowserDialogState.DeleteConfirm)
+        assertTrue(vm.navigateUp())
+        assertEquals(null, vm.uiState.value.activeDialog)
+        assertTrue(vm.uiState.value.selectionMode)
+        assertTrue(vm.navigateUp())
+        assertFalse(vm.uiState.value.selectionMode)
+    }
+
     private class FakeBrowserPreferencesRepository(
         initial: BrowserViewMode = BrowserViewMode.LIST,
         initialSort: BrowserSortOption = BrowserSortOption.BY_NAME,
@@ -219,7 +273,9 @@ class BrowserViewModelTest {
         }
     }
 
-    private class FakeStorageRepository : StorageRepository {
+    private class FakeStorageRepository(
+        private val includeAndroid: Boolean = false,
+    ) : StorageRepository {
         override suspend fun getMountedVolumes(): List<StorageVolumeInfo> = emptyList()
         override fun observeVolumeChanges(): Flow<Unit> = emptyFlow()
 
@@ -231,11 +287,14 @@ class BrowserViewModelTest {
         ): DirectoryResult = when (directoryPath) {
             "/vol" -> DirectoryResult.Success(
                 path = "/vol",
-                entries = listOf(
-                    FileEntry("DCIM", "/vol/DCIM", true, 0L, 1_000L),
-                    FileEntry("a.txt", "/vol/a.txt", false, 100L, 5_000L),
-                    FileEntry("z.bin", "/vol/z.bin", false, 900L, 2_000L),
-                ),
+                entries = buildList {
+                    if (includeAndroid) {
+                        add(FileEntry("Android", "/vol/Android", true, 0L, 500L))
+                    }
+                    add(FileEntry("DCIM", "/vol/DCIM", true, 0L, 1_000L))
+                    add(FileEntry("a.txt", "/vol/a.txt", false, 100L, 5_000L))
+                    add(FileEntry("z.bin", "/vol/z.bin", false, 900L, 2_000L))
+                },
             )
             "/vol/DCIM" -> DirectoryResult.Success(
                 path = "/vol/DCIM",

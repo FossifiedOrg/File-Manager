@@ -30,6 +30,7 @@ fun BrowserTopBar(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showMultiSelect: Boolean = true,
+    onMultiSelectClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -82,7 +83,7 @@ fun BrowserTopBar(
 
         if (showMultiSelect) {
             IconButton(
-                onClick = {},
+                onClick = onMultiSelectClick,
                 modifier = Modifier.semantics { contentDescription = "Select items" },
             ) {
                 MultiSelectBoxGlyph(

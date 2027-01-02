@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,7 @@ fun BrowserToolbar(
     onSelectSortOption: (BrowserSortOption) -> Unit,
     onSelectAppSortOption: (BrowserAppSortOption) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val toggleDescription = if (viewMode == BrowserViewMode.LIST) {
         "Switch to grid view"
@@ -60,6 +62,7 @@ fun BrowserToolbar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.45f)
             .padding(start = 18.dp, end = 6.dp, top = 2.dp, bottom = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -75,6 +78,7 @@ fun BrowserToolbar(
                 itemLabel = { it.label },
                 isSelected = { it == displayMode },
                 onSelect = onSelectDisplayMode,
+                enabled = enabled,
             )
 
             if (isAppModeRoot) {
@@ -85,6 +89,7 @@ fun BrowserToolbar(
                     itemLabel = { it.label },
                     isSelected = { it == appSortOption },
                     onSelect = onSelectAppSortOption,
+                    enabled = enabled,
                 )
             } else {
                 ToolbarDropdown(
@@ -94,6 +99,7 @@ fun BrowserToolbar(
                     itemLabel = { it.label },
                     isSelected = { it == sortOption },
                     onSelect = onSelectSortOption,
+                    enabled = enabled,
                 )
             }
         }
@@ -101,6 +107,7 @@ fun BrowserToolbar(
         if (!isAppModeRoot) {
             IconButton(
                 onClick = {},
+                enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = "New folder" },
             ) {
                 NewFolderGlyph(
@@ -112,6 +119,7 @@ fun BrowserToolbar(
 
         IconButton(
             onClick = onToggleViewMode,
+            enabled = enabled,
             modifier = Modifier.semantics { contentDescription = toggleDescription },
         ) {
             if (viewMode == BrowserViewMode.LIST) {
@@ -138,6 +146,7 @@ private fun <T> ToolbarDropdown(
     isSelected: (T) -> Boolean,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -145,7 +154,7 @@ private fun <T> ToolbarDropdown(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .clickable { expanded = true }
+                .clickable(enabled = enabled) { expanded = true }
                 .padding(horizontal = 2.dp, vertical = 6.dp)
                 .semantics { contentDescription = contentDesc },
             verticalAlignment = Alignment.CenterVertically,

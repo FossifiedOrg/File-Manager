@@ -28,7 +28,20 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2027-01-02, CHG-010)
+## Latest Verified Results (2027-01-02, CHG-011)
+
+- `assembleDebug`: **PASS**
+- `assembleRelease`: **PASS** (R8-shrunk signed APK: `2.8 MB`)
+- `testDebugUnitTest`: **PASS** (**73/73** — added `FileNameValidatorTest`, `PathValidatorTest` extensions, `FileOperationEngineTest`, `OfflineTagRepositoryTest`, `BrowserViewModelTest` selection tests)
+- `connectedDebugAndroidTest`: **PASS** (**13/13** on Nokia 4.2 — added `BrowserScreenTest` selection bar, warning pill & More menu test)
+- `lintDebug`: **PASS** (0 errors, 0 new warnings; 5 baseline informational notices after fixing `ShortcutHelper` `UseKtx` hints)
+- Cold launch on Nokia 4.2 (Android 11, R8 release): `1074 ms` immediately post-install, `888 ms` on subsequent cold launch; zero app exceptions in `logcat`.
+- Real-device E2E verification on Nokia 4.2 (scratch `_fossified_e2e_test` cleaned up afterward):
+  - Select All skips `Android` (`573 selected`), tapping `Android` shows `"Folders under the system directory do not support this operation"`.
+  - Rounded `More` menu renders all 5 items (`Compress`, `Rename`, `Tags`, `Home screen shortcuts`, `Details`).
+  - Stem-selected `Rename` (`alpha.txt` → `alpha_renamed.txt`), ZIP `Compress` (`alpha_renamed.zip`), offline `Tags` (`Important` red dot + Details tag badge), `Copy` → `SubDir` → `Paste here`, `Delete`, `Share` (`ChooserActivity`), and `Home screen shortcuts` (`AddItemActivity`) all verified end-to-end on device.
+
+### Previous Baseline (2027-01-02, CHG-010)
 
 - `assembleDebug`: **PASS**
 - `assembleRelease`: **PASS**

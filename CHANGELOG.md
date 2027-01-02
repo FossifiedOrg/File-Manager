@@ -4,6 +4,46 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-011 — Add Multi-Select Mode, System Warning Pill, Bottom Action Bar & Overflow Menu
+
+- **Component:** `core/common`, `core/model`, `core/security`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, `navigation`, `MainActivity`, `AndroidManifest.xml`, tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Implemented full **multi-select mode** inside `feature/browser/` (list and grid views):
+    - Top-right `[✓]` button and item long-press entry; `BrowserSelectionTopBar` (`Select all` checkbox, centered `N selected`, close `✕`); dimmed/disabled toolbar during selection; Back-button precedence (dialog → selection mode → parent folder → Dashboard).
+    - Top-right corner checkbox on grid tiles (`BrowserEntryGridTile`) and trailing checkbox on list rows (`BrowserEntryRow`).
+  - Added **system-directory protection** in `PathValidator` (`isSystemProtectedPath`, `isSameOrDescendant`, `resolveChildSafe`) keeping `Android`, `Android/data`, `Android/obb`, `LOST.DIR`, and `System Volume Information` unchecked on Select All and blocking direct mutations with the floating rounded warning pill **`"Folders under the system directory do not support this operation"`** (`BrowserWarningPill`).
+  - Built the **5-item bottom action bar** (`Share`, `Copy`, `Move`, `Delete`, `More`) and rounded `20.dp` **`More` overflow menu** (`Compress`, `Rename`, `Tags`, `Home screen shortcuts`, `Details`) with zero new Gradle dependencies:
+    - **`Share`:** Non-exported `FileProvider` (`res/xml/file_paths.xml`, `FileShareHelper`) launching `ACTION_SEND` / `ACTION_SEND_MULTIPLE` with safe `content://` URIs (batch cap 500; blocks raw folders with compress prompt).
+    - **`Copy` & `Move`:** App-scoped `ClipboardStore` enabling browsing across **Phone storage ↔ SD Card** with persistent `BrowserClipboardPasteBar`; `StatFs` space check, self/descendant rejection, conflict dialog (`Skip` / `Replace` / `Keep both` + `Apply to all`), cross-volume copy → verify → delete, and partial-file cleanup on cancel.
+    - **`Delete`:** Confirmation dialog, safe iterative symlink-aware recursive deletion inside `volumeRootPath`, progress dialog with cancel.
+    - **`Compress`:** Streaming `ZipOutputStream` (`FileOperationEngine.compressToZip`) with sanitized relative entry paths and partial `.zip` cleanup on cancel.
+    - **`Rename`:** Single-selection dialog with stem-only pre-selection, live `FileNameValidator` checks, and FAT32/exFAT case-only rename support.
+    - **`Tags`:** Offline DataStore-backed preset (`Important`, `Work`, `Personal`, `Favorites`) and custom tags (`TagPreferencesDataSource`, `OfflineTagRepository`) with Base64-encoded keys, subtle colored dot indicators on rows/tiles, and automatic path sync on rename/move/delete.
+    - **`Home screen shortcuts`:** `ShortcutManagerCompat.requestPinShortcut` with rendered yellow folder / file-category icon bitmap (`ShortcutHelper`) and validated cold/warm `ACTION_OPEN_SHORTCUT` handling in `MainActivity` → `FileManagerNavHost`.
+    - **`Details`:** Async cancellable metadata dialog showing single-item MIME, location, exact byte size, recursive folder counts, timestamp, attributes, and tags (or multi-selection summary).
+- **Files created:**
+  - `app/src/main/res/xml/file_paths.xml`
+  - `core/common/FileNameValidator.kt`, `core/model/FileOperationModels.kt`, `core/model/TagModels.kt`
+  - `core/datastore/TagPreferencesDataSource.kt`, `core/data/TagRepository.kt`, `core/data/OfflineTagRepository.kt`, `core/data/ClipboardStore.kt`
+  - `core/storage/FileOperationEngine.kt`, `core/storage/FileShareHelper.kt`, `core/storage/ShortcutHelper.kt`
+  - `feature/browser/components/SelectionIcons.kt`, `BrowserSelectionTopBar.kt`, `BrowserSelectionBottomBar.kt`, `BrowserClipboardPasteBar.kt`, `BrowserWarningPill.kt`, `BrowserOperationDialogs.kt`
+  - Tests: `FileNameValidatorTest.kt`, `FileOperationEngineTest.kt`, `OfflineTagRepositoryTest.kt`
+- **Files modified:**
+  - `AndroidManifest.xml`, `FileManagerApp.kt`, `MainActivity.kt`, `navigation/FileManagerNavHost.kt`
+  - `core/security/PathValidator.kt`
+  - `feature/browser/BrowserUiState.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`, `BrowserRoute.kt`, `BrowserNavigation.kt`
+  - `feature/browser/components/BrowserTopBar.kt`, `BrowserToolbar.kt`, `BrowserEntryRow.kt`, `BrowserEntryGridTile.kt`
+  - `PathValidatorTest.kt`, `BrowserViewModelTest.kt`, `BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/TESTING.md`
+- **Dependencies affected:** None (zero new dependencies, zero network permissions).
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug --no-daemon`: **PASS** (**73/73** unit tests).
+  - `./gradlew connectedDebugAndroidTest --no-daemon`: **PASS** (**13/13** device tests on Nokia 4.2, Android 11).
+  - Post-`UseKtx` cleanup (`ShortcutHelper.kt`): `./gradlew assembleRelease lintDebug --no-daemon`: **PASS** (`lintDebug` 0 errors, 0 new warnings; 5 baseline informational notices).
+  - Signed R8 release APK (`2.8 MB`) verified on Nokia 4.2: cold launch `888 ms` (2nd launch; `1074 ms` immediately post-install); zero app exceptions in `logcat`.
+  - Real-device E2E verification inside `_fossified_e2e_test` (removed afterward): Select All skipping `Android`, exact warning pill, `More` overflow menu, stem-selected `Rename`, ZIP `Compress`, offline `Tags` dot + `Details`, `Copy` → `SubDir` → `Paste here`, `Delete`, `Share` (`ChooserActivity`), and `Home screen shortcuts` (`AddItemActivity`).
+
 ### CHG-010 — Add Featured Mode & App Mode with Dropdown and Badges
 
 - **Component:** `core/model`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, tests

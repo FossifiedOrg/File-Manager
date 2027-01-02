@@ -56,21 +56,21 @@ File-Manager/
 │       └── androidTest/kotlin/org/fossified/filemanager/
 │
 ├── core/                                     # Shared reusable foundation (packages now -> Gradle modules later)
-│   ├── common/                               # Implemented: AppDispatchers, ByteSizeFormatter, DateFormatter
-│   ├── model/                                # Implemented: ThemeMode, BrowserViewMode, BrowserDisplayMode, BrowserSortOption, FileEntrySorter, StorageVolumeInfo, FileEntry, AppFolderBadge, DirectoryResult, StorageAccessState
+│   ├── common/                               # Implemented: AppDispatchers, ByteSizeFormatter, DateFormatter, FileNameValidator
+│   ├── model/                                # Implemented: ThemeMode, BrowserViewMode, BrowserDisplayMode, BrowserSortOption, FileEntrySorter, StorageVolumeInfo, FileEntry, AppFolderBadge, DirectoryResult, StorageAccessState, FileOperationModels, TagModels
 │   ├── designsystem/                         # Implemented: theme (Light/Dark/AMOLED) & icon (shared glyphs)
 │   ├── ui/                                   # Implemented: StoragePermissionDialog (version-aware rationale)
-│   ├── data/                                 # Implemented: ThemeRepository, BrowserPreferencesRepository, StorageRepository (offline)
+│   ├── data/                                 # Implemented: ThemeRepository, BrowserPreferencesRepository, StorageRepository, TagRepository, ClipboardStore (offline)
 │   ├── database/                             # Room DB (bookmarks, recents — 100% offline)
-│   ├── datastore/                            # Implemented: ThemePreferencesDataSource, BrowserPreferencesDataSource (DataStore)
-│   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource
+│   ├── datastore/                            # Implemented: ThemePreferencesDataSource, BrowserPreferencesDataSource, TagPreferencesDataSource (DataStore)
+│   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource, FileOperationEngine, FileShareHelper, ShortcutHelper
 │   ├── archive/                              # Safe ZIP/TAR read/write/extract (Zip Slip protection)
-│   ├── security/                             # Implemented: PathValidator (canonical containment & restricted paths)
+│   ├── security/                             # Implemented: PathValidator (canonical containment, system-dir protection, restricted paths)
 │   └── testing/                              # Shared fakes, coroutine test rules, temp filesystem fixtures
 │
 ├── feature/                                  # Self-contained vertical feature slices (UI + ViewModel + State)
 │   ├── dashboard/                            # Implemented: home dashboard, live storage volumes & permission gating
-│   ├── browser/                              # Implemented (System, Featured, App modes; list/grid; sorting): directory browsing, breadcrumbs, fast scroll
+│   ├── browser/                              # Implemented (System, Featured, App modes; list/grid; sorting; multi-select; bottom bar & More menu operations): directory browsing, breadcrumbs, fast scroll
 │   ├── operations/                           # Copy, move, rename, delete, conflict dialog, progress queue
 │   ├── search/                               # Fast cancellable offline search & metadata filters
 │   ├── storage/                              # Storage volumes overview & disk usage analyzer

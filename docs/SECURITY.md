@@ -19,6 +19,15 @@ cat app/build/intermediates/merged_manifest/debug/processDebugMainManifest/Andro
 
 In `v0.1.0`, the only merged `<uses-permission>` is AndroidX's signature-level internal permission `org.fossified.filemanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
 
+## Implemented Protections (CHG-011)
+
+- **Zero network capability:** Verified in merged release manifest — zero `INTERNET`, `ACCESS_NETWORK_STATE`, or `ACCESS_WIFI_STATE` permissions.
+- **Non-exported `FileProvider`:** `org.fossified.filemanager.fileprovider` (`exported="false"`, `grantUriPermissions="true"`, scoped in `res/xml/file_paths.xml`) ensures no raw `file://` URIs are exposed when sharing.
+- **Path traversal & symlink safety:** `PathValidator` (`resolveWithinRoot`, `resolveChildSafe`, `isSameOrDescendant`, `isSystemProtectedPath`) guards delete, rename, copy, move, and ZIP compression; iterative stack deletion and ZIP entry sanitization prevent escaping mounted volume roots or writing leading-`/`/`..` archive entries.
+- **System-directory protection:** `Android`, `Android/data`, `Android/obb`, `LOST.DIR`, and `System Volume Information` remain unchecked on Select All and blocked from direct mutations.
+- **Shortcut intent validation:** `MainActivity` validates incoming `ACTION_OPEN_SHORTCUT` targets against currently mounted volumes via `PathValidator.resolveWithinRoot` before navigating.
+- **Private logging:** Zero filenames, directory contents, or tag labels logged in release builds.
+
 ## Requirements for Upcoming Features
 
 1. **Path traversal protection:** Canonicalize and validate all paths before copy, move, delete, or archive extraction (prevent Zip Slip `../` escapes and unsafe symlink traversal).

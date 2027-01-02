@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,14 +28,17 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
-import org.fossified.filemanager.core.model.AppFolderBadge
 import org.fossified.filemanager.core.model.BrowserAppSortOption
 import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
+import org.fossified.filemanager.core.model.ConflictStrategy
 import org.fossified.filemanager.core.model.FileEntry
+import org.fossified.filemanager.core.model.TagColorKey
 import org.fossified.filemanager.core.model.ThemeMode
+import org.fossified.filemanager.core.security.PathValidator
 import org.fossified.filemanager.feature.browser.components.BrowserBreadcrumbBar
+import org.fossified.filemanager.feature.browser.components.BrowserClipboardPasteBar
 import org.fossified.filemanager.feature.browser.components.BrowserEmptyFolderState
 import org.fossified.filemanager.feature.browser.components.BrowserEntryGridTile
 import org.fossified.filemanager.feature.browser.components.BrowserEntryRow
@@ -42,8 +46,18 @@ import org.fossified.filemanager.feature.browser.components.BrowserErrorState
 import org.fossified.filemanager.feature.browser.components.BrowserFastScrollbar
 import org.fossified.filemanager.feature.browser.components.BrowserGridFastScrollbar
 import org.fossified.filemanager.feature.browser.components.BrowserLoadingState
+import org.fossified.filemanager.feature.browser.components.BrowserSelectionBottomBar
+import org.fossified.filemanager.feature.browser.components.BrowserSelectionTopBar
 import org.fossified.filemanager.feature.browser.components.BrowserToolbar
 import org.fossified.filemanager.feature.browser.components.BrowserTopBar
+import org.fossified.filemanager.feature.browser.components.BrowserWarningPill
+import org.fossified.filemanager.feature.browser.components.CompressArchiveDialog
+import org.fossified.filemanager.feature.browser.components.ConflictResolutionDialog
+import org.fossified.filemanager.feature.browser.components.DeleteConfirmDialog
+import org.fossified.filemanager.feature.browser.components.FileDetailsDialog
+import org.fossified.filemanager.feature.browser.components.OperationProgressDialog
+import org.fossified.filemanager.feature.browser.components.RenameEntryDialog
+import org.fossified.filemanager.feature.browser.components.TagsEditorDialog
 
 private const val GRID_COLUMNS = 3
 
@@ -60,6 +74,31 @@ fun BrowserScreen(
     onSelectDisplayMode: (BrowserDisplayMode) -> Unit = {},
     onSelectSortOption: (BrowserSortOption) -> Unit = {},
     onSelectAppSortOption: (BrowserAppSortOption) -> Unit = {},
+    // Selection & operations callbacks
+    onEnterSelectionMode: () -> Unit = {},
+    onExitSelectionMode: () -> Unit = {},
+    onEntryLongClick: (FileEntry) -> Unit = {},
+    onToggleSelectAll: () -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onCopyClick: () -> Unit = {},
+    onMoveClick: () -> Unit = {},
+    onDeleteClick: () -> Unit = {},
+    onCompressClick: () -> Unit = {},
+    onRenameClick: () -> Unit = {},
+    onTagsClick: () -> Unit = {},
+    onShortcutClick: () -> Unit = {},
+    onDetailsClick: () -> Unit = {},
+    onPasteHereClick: () -> Unit = {},
+    onCancelClipboardClick: () -> Unit = {},
+    onConfirmDelete: () -> Unit = {},
+    onConfirmRename: (String) -> Unit = {},
+    onConfirmCompress: (String) -> Unit = {},
+    onToggleTag: (String, Boolean) -> Unit = { _, _ -> },
+    onCreateTag: (String, TagColorKey) -> Unit = { _, _ -> },
+    onDeleteCustomTag: (String) -> Unit = {},
+    onResolveConflict: (ConflictStrategy, Boolean) -> Unit = { _, _ -> },
+    onCancelOperation: () -> Unit = {},
+    onDismissDialog: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
@@ -67,8 +106,6 @@ fun BrowserScreen(
         mutableStateOf(Triple(uiState.displayMode, uiState.sortOption, uiState.appSortOption))
     }
 
-    // Scroll back to top whenever display mode or sort order changes so lists
-    // don't stay anchored to the previously first keyed item.
     LaunchedEffect(uiState.displayMode, uiState.sortOption, uiState.appSortOption) {
         val currentKey = Triple(uiState.displayMode, uiState.sortOption, uiState.appSortOption)
         if (lastAppliedKey != currentKey) {
@@ -85,6 +122,7 @@ fun BrowserScreen(
         MaterialTheme.colorScheme.surface
     }
     val isAppRoot = uiState.isAppModeRoot
+    val showBottomBar = uiState.selectionMode || uiState.clipboard != null
 
     Column(
         modifier = modifier
@@ -92,11 +130,22 @@ fun BrowserScreen(
             .background(containerColor)
             .navigationBarsPadding(),
     ) {
-        BrowserTopBar(
-            title = uiState.currentTitle,
-            onBackClick = onBackClick,
-            showMultiSelect = !isAppRoot,
-        )
+        if (uiState.selectionMode) {
+            BrowserSelectionTopBar(
+                selectedCount = uiState.selectedCount,
+                allSelectableSelected = uiState.allSelectableSelected,
+                onToggleSelectAll = onToggleSelectAll,
+                onCloseClick = onExitSelectionMode,
+            )
+        } else {
+            BrowserTopBar(
+                title = uiState.currentTitle,
+                onBackClick = onBackClick,
+                showMultiSelect = !isAppRoot,
+                onMultiSelectClick = onEnterSelectionMode,
+            )
+        }
+
         BrowserToolbar(
             viewMode = uiState.viewMode,
             displayMode = uiState.displayMode,
@@ -107,7 +156,9 @@ fun BrowserScreen(
             onSelectDisplayMode = onSelectDisplayMode,
             onSelectSortOption = onSelectSortOption,
             onSelectAppSortOption = onSelectAppSortOption,
+            enabled = !uiState.selectionMode,
         )
+
         if (!isAppRoot) {
             BrowserBreadcrumbBar(
                 breadcrumbs = uiState.breadcrumbs,
@@ -141,7 +192,7 @@ fun BrowserScreen(
                 uiState.viewMode == BrowserViewMode.LIST -> {
                     LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = if (showBottomBar) 24.dp else 16.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(
@@ -153,7 +204,11 @@ fun BrowserScreen(
                                 entry = entry,
                                 isDark = isDark,
                                 isAppItem = isAppRoot,
+                                selectionMode = uiState.selectionMode,
+                                isSelected = entry.path in uiState.selectedPaths,
+                                itemTags = uiState.tagsForPath(entry.path),
                                 onClick = { onEntryClick(entry) },
+                                onLongClick = { onEntryLongClick(entry) },
                             )
                         }
                     }
@@ -168,7 +223,12 @@ fun BrowserScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(GRID_COLUMNS),
                         state = gridState,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 12.dp,
+                            bottom = if (showBottomBar) 24.dp else 16.dp,
+                        ),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize(),
@@ -182,7 +242,11 @@ fun BrowserScreen(
                                 entry = entry,
                                 isDark = isDark,
                                 isAppItem = isAppRoot,
+                                selectionMode = uiState.selectionMode,
+                                isSelected = entry.path in uiState.selectedPaths,
+                                itemTags = uiState.tagsForPath(entry.path),
                                 onClick = { onEntryClick(entry) },
+                                onLongClick = { onEntryLongClick(entry) },
                             )
                         }
                     }
@@ -194,31 +258,115 @@ fun BrowserScreen(
                     )
                 }
             }
+
+            BrowserWarningPill(
+                message = uiState.warningMessage,
+                showFolderIcon = uiState.warningShowsFolderIcon,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp),
+            )
         }
+
+        if (uiState.selectionMode) {
+            BrowserSelectionBottomBar(
+                selectedCount = uiState.selectedCount,
+                onShareClick = onShareClick,
+                onCopyClick = onCopyClick,
+                onMoveClick = onMoveClick,
+                onDeleteClick = onDeleteClick,
+                onCompressClick = onCompressClick,
+                onRenameClick = onRenameClick,
+                onTagsClick = onTagsClick,
+                onShortcutClick = onShortcutClick,
+                onDetailsClick = onDetailsClick,
+            )
+        } else if (uiState.clipboard != null) {
+            BrowserClipboardPasteBar(
+                clipboard = uiState.clipboard,
+                pasteEnabled = !isAppRoot && !uiState.isCurrentDirectoryProtected && uiState.errorKind == null,
+                onCancelClick = onCancelClipboardClick,
+                onPasteClick = onPasteHereClick,
+            )
+        }
+    }
+
+    val siblingNames = remember(uiState.entries) { uiState.entries.map { it.name }.toSet() }
+    when (val dialog = uiState.activeDialog) {
+        is BrowserDialogState.DeleteConfirm -> {
+            DeleteConfirmDialog(
+                items = dialog.items,
+                onConfirm = onConfirmDelete,
+                onDismiss = onDismissDialog,
+            )
+        }
+        is BrowserDialogState.Rename -> {
+            RenameEntryDialog(
+                entry = dialog.entry,
+                siblingNames = siblingNames,
+                onConfirm = onConfirmRename,
+                onDismiss = onDismissDialog,
+            )
+        }
+        is BrowserDialogState.Compress -> {
+            CompressArchiveDialog(
+                items = dialog.items,
+                siblingNames = siblingNames,
+                onConfirm = onConfirmCompress,
+                onDismiss = onDismissDialog,
+            )
+        }
+        is BrowserDialogState.Tags -> {
+            TagsEditorDialog(
+                selectedPaths = dialog.selectedPaths,
+                allTags = uiState.availableTags,
+                assignments = uiState.tagAssignments,
+                onToggleTag = onToggleTag,
+                onCreateTag = onCreateTag,
+                onDeleteCustomTag = onDeleteCustomTag,
+                onDismiss = onDismissDialog,
+            )
+        }
+        is BrowserDialogState.Details -> {
+            val tagList = remember(dialog.assignedTagIds, uiState.availableTags) {
+                uiState.availableTags.filter { it.id in dialog.assignedTagIds }
+            }
+            FileDetailsDialog(
+                details = dialog.info,
+                assignedTags = tagList,
+                onDismiss = onDismissDialog,
+            )
+        }
+        null -> Unit
+    }
+
+    val conflict = uiState.pendingConflict
+    if (conflict != null) {
+        ConflictResolutionDialog(
+            conflict = conflict,
+            onResolve = onResolveConflict,
+            onCancelAll = onCancelOperation,
+        )
+    } else if (uiState.operationProgress != null) {
+        OperationProgressDialog(
+            progress = uiState.operationProgress,
+            onCancel = onCancelOperation,
+        )
     }
 }
 
-private val previewAppEntries = listOf(
-    FileEntry("Albums", "/storage/emulated/0/DCIM", true, 0L, 0L, childCount = 746, appBadge = AppFolderBadge.ALBUMS),
-    FileEntry("Screenshots", "/storage/emulated/0/Pictures/Screenshots", true, 0L, 0L, childCount = 101, appBadge = AppFolderBadge.SCREENSHOTS),
-    FileEntry("Phone Services", "/storage/emulated/0/Recordings", true, 0L, 0L, childCount = 46, appBadge = AppFolderBadge.PHONE_SERVICES),
-    FileEntry("WhatsApp Business", "/storage/emulated/0/Android/media/com.whatsapp.w4b/WhatsApp Business", true, 0L, 0L, childCount = 14, appBadge = AppFolderBadge.WHATSAPP_BUSINESS),
-    FileEntry("Instagram", "/storage/emulated/0/Pictures/Instagram", true, 0L, 0L, childCount = 11, appBadge = AppFolderBadge.INSTAGRAM),
-)
-
-private val previewFeaturedEntries = listOf(
+private val previewEntries = listOf(
+    FileEntry(".hidden", "/storage/emulated/0/.hidden", true, 0L, 1793170000000L, childCount = 3),
+    FileEntry("Android", "/storage/emulated/0/Android", true, 0L, 1791700000000L, childCount = 3),
     FileEntry("DCIM", "/storage/emulated/0/DCIM", true, 0L, 1793170000000L, childCount = 4),
     FileEntry("Documents", "/storage/emulated/0/Documents", true, 0L, 1795597000000L, childCount = 1),
     FileEntry("Download", "/storage/emulated/0/Download", true, 0L, 1798848000000L, childCount = 26),
-    FileEntry("Movies", "/storage/emulated/0/Movies", true, 0L, 1798675200000L, childCount = 5),
-    FileEntry("Music", "/storage/emulated/0/Music", true, 0L, 1795824000000L, childCount = 3),
-    FileEntry("Pictures", "/storage/emulated/0/Pictures", true, 0L, 1798135000000L, childCount = 30),
     FileEntry("Camera.zip", "/storage/emulated/0/Camera.zip", false, 1_680_000_000L, 1798761600000L),
 )
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun BrowserAppModePreview() {
+private fun BrowserSelectionModePreview() {
     FileManagerTheme(themeMode = ThemeMode.LIGHT) {
         BrowserScreen(
             uiState = BrowserUiState(
@@ -228,34 +376,19 @@ private fun BrowserAppModePreview() {
                 currentPath = "/storage/emulated/0",
                 currentTitle = "Phone storage",
                 breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                entries = previewAppEntries,
+                entries = previewEntries,
                 viewMode = BrowserViewMode.GRID,
-                displayMode = BrowserDisplayMode.APP,
-            ),
-            onBackClick = {},
-            onBreadcrumbClick = {},
-            onEntryClick = {},
-            onRetry = {},
-            onGrantPermission = {},
-        )
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun BrowserFeaturedModePreview() {
-    FileManagerTheme(themeMode = ThemeMode.LIGHT) {
-        BrowserScreen(
-            uiState = BrowserUiState(
-                volumeId = "primary",
-                volumeLabel = "Phone storage",
-                rootPath = "/storage/emulated/0",
-                currentPath = "/storage/emulated/0",
-                currentTitle = "Phone storage",
-                breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                entries = previewFeaturedEntries,
-                viewMode = BrowserViewMode.GRID,
-                displayMode = BrowserDisplayMode.FEATURED,
+                displayMode = BrowserDisplayMode.SYSTEM,
+                selectionMode = true,
+                selectedPaths = setOf(
+                    "/storage/emulated/0/.hidden",
+                    "/storage/emulated/0/DCIM",
+                    "/storage/emulated/0/Documents",
+                    "/storage/emulated/0/Download",
+                    "/storage/emulated/0/Camera.zip",
+                ),
+                warningMessage = PathValidator.SYSTEM_DIR_WARNING_MESSAGE,
+                warningShowsFolderIcon = true,
             ),
             onBackClick = {},
             onBreadcrumbClick = {},

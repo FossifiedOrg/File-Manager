@@ -13,6 +13,7 @@ import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.ThemeMode
+import org.fossified.filemanager.core.security.PathValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -215,5 +216,54 @@ class BrowserScreenTest {
         composeRule.onNodeWithText("System mode").assertIsDisplayed()
         composeRule.onNodeWithText("Featured mode").performClick()
         assertEquals(BrowserDisplayMode.FEATURED, selectedMode)
+    }
+
+    @Test
+    fun rendersSelectionBarsWarningPillAndMoreOverflowMenu() {
+        val entries = listOf(
+            FileEntry("Android", "/storage/emulated/0/Android", true, 0L, 1_791_700_000_000L, childCount = 3),
+            FileEntry("DCIM", "/storage/emulated/0/DCIM", true, 0L, 1_793_170_000_000L, childCount = 4),
+        )
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = entries,
+                        viewMode = BrowserViewMode.GRID,
+                        selectionMode = true,
+                        selectedPaths = setOf("/storage/emulated/0/DCIM"),
+                        warningMessage = PathValidator.SYSTEM_DIR_WARNING_MESSAGE,
+                        warningShowsFolderIcon = true,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("1 selected").assertIsDisplayed()
+        composeRule.onNodeWithText(PathValidator.SYSTEM_DIR_WARNING_MESSAGE).assertIsDisplayed()
+        composeRule.onNodeWithText("Share").assertIsDisplayed()
+        composeRule.onNodeWithText("Copy").assertIsDisplayed()
+        composeRule.onNodeWithText("Move").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("More").assertIsDisplayed()
+
+        composeRule.onNodeWithText("More").performClick()
+        composeRule.onNodeWithText("Compress").assertIsDisplayed()
+        composeRule.onNodeWithText("Rename").assertIsDisplayed()
+        composeRule.onNodeWithText("Tags").assertIsDisplayed()
+        composeRule.onNodeWithText("Home screen shortcuts").assertIsDisplayed()
+        composeRule.onNodeWithText("Details").assertIsDisplayed()
     }
 }

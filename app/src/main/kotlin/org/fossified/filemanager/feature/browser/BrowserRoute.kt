@@ -17,9 +17,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.fossified.filemanager.MainActivity
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
+import org.fossified.filemanager.core.data.ClipboardStore
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.data.TagRepository
 import org.fossified.filemanager.core.model.StorageAccessState
+import org.fossified.filemanager.core.storage.FileOperationEngine
+import org.fossified.filemanager.core.storage.FileShareHelper
+import org.fossified.filemanager.core.storage.ShortcutHelper
 import org.fossified.filemanager.core.storage.StoragePermissionManager
 import org.fossified.filemanager.core.ui.StoragePermissionDialog
 
@@ -30,20 +36,28 @@ fun BrowserRoute(
     rootPath: String,
     storageRepository: StorageRepository,
     browserPreferencesRepository: BrowserPreferencesRepository,
+    clipboardStore: ClipboardStore,
+    fileOperationEngine: FileOperationEngine,
+    tagRepository: TagRepository,
     onExitToDashboard: () -> Unit,
+    initialDirectoryPath: String? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasRequestedLegacy by rememberSaveable { mutableStateOf(false) }
 
     val viewModel: BrowserViewModel = viewModel(
-        key = "browser|$volumeId|$rootPath",
+        key = "browser|$volumeId|$rootPath|${initialDirectoryPath.orEmpty()}",
         factory = BrowserViewModel.factory(
             volumeId = volumeId,
             volumeLabel = volumeLabel,
             rootPath = rootPath,
             storageRepository = storageRepository,
             browserPreferencesRepository = browserPreferencesRepository,
+            clipboardStore = clipboardStore,
+            fileOperationEngine = fileOperationEngine,
+            tagRepository = tagRepository,
+            initialDirectoryPath = initialDirectoryPath,
         ),
     )
 
@@ -103,6 +117,58 @@ fun BrowserRoute(
         onSelectDisplayMode = viewModel::selectDisplayMode,
         onSelectSortOption = viewModel::selectSortOption,
         onSelectAppSortOption = viewModel::selectAppSortOption,
+        onEnterSelectionMode = { viewModel.enterSelectionMode() },
+        onExitSelectionMode = viewModel::exitSelectionMode,
+        onEntryLongClick = viewModel::enterSelectionMode,
+        onToggleSelectAll = viewModel::toggleSelectAll,
+        onShareClick = {
+            val result = FileShareHelper.shareEntries(
+                context = context,
+                items = uiState.selectedEntries,
+                volumeRootPath = uiState.rootPath,
+            )
+            if (result is FileShareHelper.ShareResult.Blocked) {
+                viewModel.showWarning(result.message, showFolderIcon = result.suggestCompress)
+            }
+        },
+        onCopyClick = viewModel::queueCopySelection,
+        onMoveClick = viewModel::queueMoveSelection,
+        onDeleteClick = viewModel::requestDeleteDialog,
+        onCompressClick = viewModel::requestCompressDialog,
+        onRenameClick = viewModel::requestRenameDialog,
+        onTagsClick = viewModel::requestTagsDialog,
+        onShortcutClick = {
+            val single = uiState.selectedEntries.singleOrNull() ?: return@BrowserScreen
+            val result = ShortcutHelper.requestPinShortcut(
+                context = context,
+                entry = single,
+                volumeId = volumeId,
+                volumeLabel = volumeLabel,
+                rootPath = uiState.rootPath,
+                targetActivityClass = MainActivity::class.java,
+            )
+            when (result) {
+                ShortcutHelper.PinResult.Requested -> {
+                    viewModel.exitSelectionMode()
+                    viewModel.showWarning("Shortcut request sent to launcher", showFolderIcon = false)
+                }
+                is ShortcutHelper.PinResult.Unsupported -> {
+                    viewModel.showWarning(result.message, showFolderIcon = false)
+                }
+            }
+        },
+        onDetailsClick = viewModel::requestDetailsDialog,
+        onPasteHereClick = viewModel::pasteClipboardHere,
+        onCancelClipboardClick = viewModel::cancelClipboard,
+        onConfirmDelete = viewModel::confirmDelete,
+        onConfirmRename = viewModel::confirmRename,
+        onConfirmCompress = viewModel::confirmCompress,
+        onToggleTag = viewModel::toggleTagForSelection,
+        onCreateTag = viewModel::createCustomTag,
+        onDeleteCustomTag = viewModel::deleteCustomTag,
+        onResolveConflict = viewModel::resolveConflict,
+        onCancelOperation = viewModel::cancelActiveOperation,
+        onDismissDialog = viewModel::dismissDialog,
     )
 
     val dialogState = uiState.permissionDialogState
