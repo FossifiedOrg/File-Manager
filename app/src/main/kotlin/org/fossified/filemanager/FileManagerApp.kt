@@ -19,6 +19,7 @@ import org.fossified.filemanager.core.datastore.tagPreferencesDataStore
 import org.fossified.filemanager.core.datastore.themePreferencesDataStore
 import org.fossified.filemanager.core.storage.FileOperationEngine
 import org.fossified.filemanager.core.storage.FileSystemDataSource
+import org.fossified.filemanager.core.storage.FileThumbnailLoader
 import org.fossified.filemanager.core.storage.StorageVolumeProvider
 
 /**
@@ -49,6 +50,13 @@ class FileManagerApp : Application() {
 
     val fileOperationEngine: FileOperationEngine by lazy {
         FileOperationEngine(dispatchers = dispatchers)
+    }
+
+    val thumbnailLoader: FileThumbnailLoader by lazy {
+        FileThumbnailLoader(
+            appContext = applicationContext,
+            dispatchers = dispatchers,
+        )
     }
 
     val storageRepository: StorageRepository by lazy {

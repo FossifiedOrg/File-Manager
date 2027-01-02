@@ -4,6 +4,33 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-014 — Add Offline Image, PDF, and APK Thumbnails (List & Grid Modes)
+
+- **Component:** `core/storage/FileThumbnailLoader.kt`, `FileManagerApp.kt`, `feature/browser` (`FileThumbnail.kt`, `BrowserEntryRow`, `BrowserEntryGridTile`, `BrowserScreen`, `BrowserRoute`), tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Added memory-bounded, 100% offline `FileThumbnailLoader` with **zero new Gradle dependencies**:
+    - **Images** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`, `.heic`, `.heif`, `.avif`): two-pass power-of-2 downsampling (`RGB_565`), EXIF orientation correction, and center-crop scaling.
+    - **PDFs** (`.pdf`): mutex-guarded first-page rendering onto white background using built-in `PdfRenderer`, framed with a subtle hairline border so white pages pop cleanly in Light mode.
+    - **APKs** (`.apk`): uninstalled app icon extraction via `PackageManager.getPackageArchiveInfo` (`sourceDir`/`publicSourceDir` set properly; API 33+ `PackageInfoFlags` compatible).
+    - Bounded `LruCache` (`1/8` heap, clamped `4–24 MB`) keyed by `path|lastModifiedMillis|targetPx` and `Semaphore(4)` IO concurrency; corrupt or unreadable files fall back cleanly to `FileRowIcon`.
+  - Added `FileEntryIcon` composable (`feature/browser/components/FileThumbnail.kt`) and wired into both List (`42.dp`, `6.dp` radius) and Grid (`70.dp`, `8.dp` radius) views; enabled 2-line wrapping on long file names.
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/core/storage/FileThumbnailLoader.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/browser/components/FileThumbnail.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/storage/FileThumbnailLoaderTest.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/core/storage/FileThumbnailLoaderAndroidTest.kt`
+- **Files modified:**
+  - `FileManagerApp.kt`, `feature/browser/BrowserRoute.kt`, `BrowserScreen.kt`
+  - `feature/browser/components/BrowserEntryRow.kt`, `BrowserEntryGridTile.kt`
+  - `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug testDebugUnitTest assembleRelease lintDebug --no-daemon`: **PASS** (**76/76** unit tests).
+  - `./gradlew connectedDebugAndroidTest --no-daemon`: **PASS** (**16/16** device tests on Nokia 4.2, including real PNG, PDF, and corrupt-APK decoding in `FileThumbnailLoaderAndroidTest`).
+  - `lintDebug`: **0 errors** (5 baseline notices + 3 intentional no-new-dep/minor hints in `FileThumbnailLoader.kt`: 2 `ExifInterface` platform hints + 1 `Bitmap.scale` KTX hint).
+  - Real-device verification on Nokia 4.2 (`Download` folder, R8 release APK, `845 ms` cold launch): visually verified **JPG** photo (upright EXIF), **PDF** first-page previews (3 real PDFs), and **APK** extracted app icon (`app-release_041229.apk`, 41.7 MB) in both **Grid** and **List** modes with `0` app exceptions in `logcat`.
+
 ### CHG-013 — Redesign Rename Dialog to Match Reference
 
 - **Component:** `feature/browser/components/BrowserOperationDialogs.kt`, `BrowserScreenTest`

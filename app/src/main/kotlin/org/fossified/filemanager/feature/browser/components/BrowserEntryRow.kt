@@ -32,6 +32,7 @@ import org.fossified.filemanager.core.common.DateFormatter
 import org.fossified.filemanager.core.designsystem.icon.ChevronRightGlyph
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.FileTag
+import org.fossified.filemanager.core.storage.FileThumbnailLoader
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -44,6 +45,7 @@ fun BrowserEntryRow(
     selectionMode: Boolean = false,
     isSelected: Boolean = false,
     itemTags: List<FileTag> = emptyList(),
+    thumbnailLoader: FileThumbnailLoader? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val formattedDate = remember(entry.lastModifiedMillis) {
@@ -73,7 +75,13 @@ fun BrowserEntryRow(
                 appBadge = entry.appBadge,
             )
         } else {
-            FileRowIcon(category = entry.category, isDark = isDark, size = 42.dp)
+            FileEntryIcon(
+                entry = entry,
+                isDark = isDark,
+                size = 42.dp,
+                cornerRadius = 6.dp,
+                thumbnailLoader = thumbnailLoader,
+            )
         }
 
         Spacer(modifier = Modifier.width(14.dp))
@@ -85,7 +93,7 @@ fun BrowserEntryRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = if (entry.isDirectory) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )

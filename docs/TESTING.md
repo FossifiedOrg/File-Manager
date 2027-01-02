@@ -28,7 +28,15 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2027-01-02, CHG-013)
+## Latest Verified Results (2027-01-02, CHG-014)
+
+- `assembleDebug` & `assembleRelease`: **PASS**
+- `testDebugUnitTest`: **PASS** (**76/76** — added `FileThumbnailLoaderTest`)
+- `connectedDebugAndroidTest`: **PASS** (**16/16** on Nokia 4.2 — added `FileThumbnailLoaderAndroidTest` verifying real PNG, PDF, and corrupt-APK decoding)
+- `lintDebug`: **PASS** (0 errors; 5 baseline notices + 2 platform `ExifInterface` notices + 1 `Bitmap.scale` KTX hint in `FileThumbnailLoader.kt`)
+- Real-device verification on Nokia 4.2 (`Download` folder, R8 release APK, cold launch `845 ms`): visually verified upright JPG thumbnail, first-page PDF previews, and extracted uninstalled APK icon in both List and Grid modes; `0` app exceptions in `logcat`.
+
+### Previous Baseline (2027-01-02, CHG-013)
 
 - `assembleDebug` & `assembleRelease`: **PASS**
 - `testDebugUnitTest`: **PASS** (**73/73**)

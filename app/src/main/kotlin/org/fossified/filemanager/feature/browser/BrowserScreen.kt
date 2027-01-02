@@ -37,6 +37,7 @@ import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.TagColorKey
 import org.fossified.filemanager.core.model.ThemeMode
 import org.fossified.filemanager.core.security.PathValidator
+import org.fossified.filemanager.core.storage.FileThumbnailLoader
 import org.fossified.filemanager.feature.browser.components.BrowserBreadcrumbBar
 import org.fossified.filemanager.feature.browser.components.BrowserClipboardPasteBar
 import org.fossified.filemanager.feature.browser.components.BrowserEmptyFolderState
@@ -99,6 +100,7 @@ fun BrowserScreen(
     onResolveConflict: (ConflictStrategy, Boolean) -> Unit = { _, _ -> },
     onCancelOperation: () -> Unit = {},
     onDismissDialog: () -> Unit = {},
+    thumbnailLoader: FileThumbnailLoader? = null,
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
@@ -219,6 +221,7 @@ fun BrowserScreen(
                                 selectionMode = uiState.selectionMode,
                                 isSelected = entry.path in uiState.selectedPaths,
                                 itemTags = uiState.tagsForPath(entry.path),
+                                thumbnailLoader = thumbnailLoader,
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
                             )
@@ -257,6 +260,7 @@ fun BrowserScreen(
                                 selectionMode = uiState.selectionMode,
                                 isSelected = entry.path in uiState.selectedPaths,
                                 itemTags = uiState.tagsForPath(entry.path),
+                                thumbnailLoader = thumbnailLoader,
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
                             )

@@ -32,6 +32,7 @@ import org.fossified.filemanager.core.common.ByteSizeFormatter
 import org.fossified.filemanager.core.common.DateFormatter
 import org.fossified.filemanager.core.model.FileEntry
 import org.fossified.filemanager.core.model.FileTag
+import org.fossified.filemanager.core.storage.FileThumbnailLoader
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -44,6 +45,7 @@ fun BrowserEntryGridTile(
     selectionMode: Boolean = false,
     isSelected: Boolean = false,
     itemTags: List<FileTag> = emptyList(),
+    thumbnailLoader: FileThumbnailLoader? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val formattedDate = remember(entry.lastModifiedMillis) {
@@ -83,10 +85,12 @@ fun BrowserEntryGridTile(
                     appBadge = entry.appBadge,
                 )
             } else {
-                FileRowIcon(
-                    category = entry.category,
+                FileEntryIcon(
+                    entry = entry,
                     isDark = isDark,
                     size = 70.dp,
+                    cornerRadius = 8.dp,
+                    thumbnailLoader = thumbnailLoader,
                 )
             }
 
@@ -98,7 +102,7 @@ fun BrowserEntryGridTile(
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                maxLines = if (isAppItem) 2 else 1,
+                maxLines = if (isAppItem || !entry.isDirectory) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
 

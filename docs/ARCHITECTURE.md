@@ -63,7 +63,7 @@ File-Manager/
 │   ├── data/                                 # Implemented: ThemeRepository, BrowserPreferencesRepository, StorageRepository, TagRepository, ClipboardStore (offline)
 │   ├── database/                             # Room DB (bookmarks, recents — 100% offline)
 │   ├── datastore/                            # Implemented: ThemePreferencesDataSource, BrowserPreferencesDataSource, TagPreferencesDataSource (DataStore)
-│   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource, FileOperationEngine, FileShareHelper, ShortcutHelper
+│   ├── storage/                              # Implemented: StoragePermissionManager, StorageVolumeProvider, FileSystemDataSource, FileOperationEngine, FileShareHelper, ShortcutHelper, FileThumbnailLoader
 │   ├── archive/                              # Safe ZIP/TAR read/write/extract (Zip Slip protection)
 │   ├── security/                             # Implemented: PathValidator (canonical containment, system-dir protection, restricted paths)
 │   └── testing/                              # Shared fakes, coroutine test rules, temp filesystem fixtures

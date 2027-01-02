@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.fossified.filemanager.FileManagerApp
 import org.fossified.filemanager.MainActivity
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.ClipboardStore
@@ -44,6 +45,7 @@ fun BrowserRoute(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val thumbnailLoader = (context.applicationContext as? FileManagerApp)?.thumbnailLoader
     var hasRequestedLegacy by rememberSaveable { mutableStateOf(false) }
 
     val viewModel: BrowserViewModel = viewModel(
@@ -169,6 +171,7 @@ fun BrowserRoute(
         onResolveConflict = viewModel::resolveConflict,
         onCancelOperation = viewModel::cancelActiveOperation,
         onDismissDialog = viewModel::dismissDialog,
+        thumbnailLoader = thumbnailLoader,
     )
 
     val dialogState = uiState.permissionDialogState
