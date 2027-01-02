@@ -22,8 +22,6 @@ import org.fossified.filemanager.core.designsystem.theme.CategoryPink
 import org.fossified.filemanager.core.designsystem.theme.CategoryYellow
 import org.fossified.filemanager.core.model.FileCategory
 
-private val FolderYellowMain = Color(0xFFFFDA5E)
-private val FolderYellowTab = Color(0xFFF3C842)
 private val FileUnknownBadge = Color(0xFFF0F1F4)
 private val FileUnknownGlyph = Color(0xFF8E939E)
 
@@ -288,90 +286,6 @@ fun InfoCircleGlyph(
 }
 
 @Composable
-fun FolderRowIcon(
-    folderName: String,
-    modifier: Modifier = Modifier,
-    size: Dp = 42.dp,
-    centerBadge: Boolean = false,
-) {
-    val showMediaBadge = folderName.equals("DCIM", ignoreCase = true) ||
-        folderName.equals("Pictures", ignoreCase = true)
-
-    Spacer(
-        modifier = modifier
-            .size(size)
-            .drawWithCache {
-                val w = this.size.width
-                val h = this.size.height
-                val backPath = Path().apply {
-                    moveTo(w * 0.06f, h * 0.24f)
-                    quadraticTo(w * 0.06f, h * 0.16f, w * 0.14f, h * 0.16f)
-                    lineTo(w * 0.36f, h * 0.16f)
-                    lineTo(w * 0.45f, h * 0.26f)
-                    lineTo(w * 0.86f, h * 0.26f)
-                    quadraticTo(w * 0.94f, h * 0.26f, w * 0.94f, h * 0.34f)
-                    lineTo(w * 0.94f, h * 0.76f)
-                    quadraticTo(w * 0.94f, h * 0.86f, w * 0.84f, h * 0.86f)
-                    lineTo(w * 0.16f, h * 0.86f)
-                    quadraticTo(w * 0.06f, h * 0.86f, w * 0.06f, h * 0.76f)
-                    close()
-                }
-                val badgeLeft = if (centerBadge) w * 0.28f else w * 0.54f
-                val badgeTop = if (centerBadge) h * 0.40f else h * 0.48f
-                val badgeW = w * 0.44f
-                val badgeH = if (centerBadge) h * 0.37f else h * 0.40f
-                val innerPadX = badgeW * 0.11f
-                val innerPadY = badgeH * 0.12f
-                val innerLeft = badgeLeft + innerPadX
-                val innerTop = badgeTop + innerPadY
-                val innerW = badgeW - innerPadX * 2f
-                val innerH = badgeH - innerPadY * 2f
-                val mountainPath = if (showMediaBadge) {
-                    Path().apply {
-                        moveTo(innerLeft + innerW * 0.08f, innerTop + innerH * 0.88f)
-                        lineTo(innerLeft + innerW * 0.38f, innerTop + innerH * 0.38f)
-                        lineTo(innerLeft + innerW * 0.59f, innerTop + innerH * 0.68f)
-                        lineTo(innerLeft + innerW * 0.73f, innerTop + innerH * 0.52f)
-                        lineTo(innerLeft + innerW * 0.94f, innerTop + innerH * 0.88f)
-                        close()
-                    }
-                } else {
-                    null
-                }
-                onDrawBehind {
-                    drawPath(backPath, color = FolderYellowTab)
-                    drawRoundRect(
-                        color = FolderYellowMain,
-                        topLeft = Offset(w * 0.06f, h * 0.31f),
-                        size = Size(w * 0.88f, h * 0.55f),
-                        cornerRadius = CornerRadius(w * 0.10f),
-                    )
-                    if (showMediaBadge && mountainPath != null) {
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = Offset(badgeLeft, badgeTop),
-                            size = Size(badgeW, badgeH),
-                            cornerRadius = CornerRadius(w * 0.09f),
-                        )
-                        drawRoundRect(
-                            color = CategoryBlue,
-                            topLeft = Offset(innerLeft, innerTop),
-                            size = Size(innerW, innerH),
-                            cornerRadius = CornerRadius(w * 0.06f),
-                        )
-                        drawPath(mountainPath, color = Color.White)
-                        drawCircle(
-                            color = Color.White,
-                            radius = innerW * 0.11f,
-                            center = Offset(innerLeft + innerW * 0.72f, innerTop + innerH * 0.28f),
-                        )
-                    }
-                }
-            },
-    )
-}
-
-@Composable
 fun FileRowIcon(
     category: FileCategory,
     isDark: Boolean,
@@ -431,7 +345,55 @@ fun FileRowIcon(
                 } else {
                     null
                 }
+                val archiveShape = if (category == FileCategory.ARCHIVE) {
+                    Path().apply {
+                        moveTo(w * 0.22f, h * 0.08f)
+                        lineTo(w * 0.62f, h * 0.08f)
+                        lineTo(w * 0.84f, h * 0.28f)
+                        lineTo(w * 0.84f, h * 0.84f)
+                        quadraticTo(w * 0.84f, h * 0.92f, w * 0.76f, h * 0.92f)
+                        lineTo(w * 0.22f, h * 0.92f)
+                        quadraticTo(w * 0.14f, h * 0.92f, w * 0.14f, h * 0.84f)
+                        lineTo(w * 0.14f, h * 0.16f)
+                        quadraticTo(w * 0.14f, h * 0.08f, w * 0.22f, h * 0.08f)
+                        close()
+                    }
+                } else {
+                    null
+                }
+                val archiveFold = if (category == FileCategory.ARCHIVE) {
+                    Path().apply {
+                        moveTo(w * 0.62f, h * 0.08f)
+                        lineTo(w * 0.62f, h * 0.22f)
+                        quadraticTo(w * 0.62f, h * 0.28f, w * 0.68f, h * 0.28f)
+                        lineTo(w * 0.84f, h * 0.28f)
+                        close()
+                    }
+                } else {
+                    null
+                }
                 onDrawBehind {
+                    if (category == FileCategory.ARCHIVE && archiveShape != null && archiveFold != null) {
+                        drawPath(archiveShape, color = badgeBg)
+                        drawPath(archiveFold, color = Color.White.copy(alpha = 0.45f))
+                        for (i in 0..3) {
+                            val y = h * (0.14f + i * 0.105f)
+                            val x = if (i % 2 == 0) w * 0.39f else w * 0.48f
+                            drawRect(glyphColor, Offset(x, y), Size(w * 0.10f, h * 0.07f))
+                        }
+                        drawRoundRect(
+                            color = glyphColor,
+                            topLeft = Offset(w * 0.37f, h * 0.57f),
+                            size = Size(w * 0.22f, h * 0.20f),
+                            cornerRadius = CornerRadius(w * 0.04f),
+                        )
+                        drawRect(
+                            color = badgeBg,
+                            topLeft = Offset(w * 0.44f, h * 0.62f),
+                            size = Size(w * 0.08f, h * 0.09f),
+                        )
+                        return@onDrawBehind
+                    }
                     drawRoundRect(
                         color = badgeBg,
                         topLeft = Offset(w * 0.08f, h * 0.08f),

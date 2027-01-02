@@ -35,7 +35,11 @@ fun BrowserLoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun BrowserEmptyFolderState(modifier: Modifier = Modifier) {
+fun BrowserEmptyFolderState(
+    modifier: Modifier = Modifier,
+    title: String = "Empty folder",
+    subtitle: String = "There are no files or subfolders here.",
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -46,14 +50,14 @@ fun BrowserEmptyFolderState(modifier: Modifier = Modifier) {
         FolderRowIcon(folderName = "", size = 56.dp)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Empty folder",
+            text = title,
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 15.5.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "There are no files or subfolders here.",
+            text = subtitle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,

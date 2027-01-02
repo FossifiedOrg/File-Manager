@@ -29,6 +29,7 @@ fun BrowserEntryGridTile(
     isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isAppItem: Boolean = false,
 ) {
     val formattedDate = remember(entry.lastModifiedMillis) {
         DateFormatter.formatShortDate(entry.lastModifiedMillis)
@@ -54,6 +55,7 @@ fun BrowserEntryGridTile(
                 folderName = entry.name,
                 size = 70.dp,
                 centerBadge = true,
+                appBadge = entry.appBadge,
             )
         } else {
             FileRowIcon(
@@ -71,27 +73,28 @@ fun BrowserEntryGridTile(
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = if (isAppItem) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
 
-        Spacer(modifier = Modifier.height(2.dp))
+        if (!isAppItem) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = formattedDate,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.5.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
 
-        Text(
-            text = formattedDate,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 11.5.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
-
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(if (isAppItem) 3.dp else 1.dp))
 
         // Reserve line height while folder child count loads asynchronously so rows stay aligned.
         Text(
             text = detailText.orEmpty(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 11.5.sp,
+            fontSize = if (isAppItem) 12.sp else 11.5.sp,
             textAlign = TextAlign.Center,
             maxLines = 1,
         )

@@ -13,6 +13,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.fossified.filemanager.core.data.BrowserPreferencesRepository
 import org.fossified.filemanager.core.data.StorageRepository
+import org.fossified.filemanager.core.model.AppFolderBadge
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.DirectoryResult
@@ -143,16 +146,61 @@ class BrowserViewModelTest {
         assertEquals(listOf("DCIM", "a.txt", "z.bin"), vm.uiState.value.entries.map { it.name })
     }
 
+    @Test
+    fun switchesToAppModeSortsByCountAndStepsBackToHub() = runTest {
+        val repo = FakeStorageRepository()
+        val prefs = FakeBrowserPreferencesRepository()
+        val vm = BrowserViewModel(
+            volumeId = "primary",
+            volumeLabel = "Phone storage",
+            rootPath = "/vol",
+            storageRepository = repo,
+            browserPreferencesRepository = prefs,
+        )
+        advanceUntilIdle()
+
+        vm.selectDisplayMode(BrowserDisplayMode.APP)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isAppModeRoot)
+        assertEquals(BrowserDisplayMode.APP, prefs.currentDisplay)
+        assertEquals(listOf("Albums", "Screenshots"), vm.uiState.value.entries.map { it.name })
+
+        vm.selectAppSortOption(BrowserAppSortOption.BY_NAME)
+        advanceUntilIdle()
+        assertEquals(listOf("Albums", "Screenshots"), vm.uiState.value.entries.map { it.name })
+
+        // Open nested app folder (depth 2) and ensure single back returns straight to App mode hub.
+        vm.openFolder(vm.uiState.value.entries.last())
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isAppModeRoot)
+        assertEquals("Screenshots", vm.uiState.value.currentTitle)
+
+        assertTrue(vm.navigateUp())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isAppModeRoot)
+        assertEquals("/vol", vm.uiState.value.currentPath)
+    }
+
     private class FakeBrowserPreferencesRepository(
         initial: BrowserViewMode = BrowserViewMode.LIST,
         initialSort: BrowserSortOption = BrowserSortOption.BY_NAME,
+        initialDisplay: BrowserDisplayMode = BrowserDisplayMode.SYSTEM,
+        initialAppSort: BrowserAppSortOption = BrowserAppSortOption.BY_ITEM_COUNT,
     ) : BrowserPreferencesRepository {
         private val state = MutableStateFlow(initial)
         private val sortState = MutableStateFlow(initialSort)
+        private val displayState = MutableStateFlow(initialDisplay)
+        private val appSortState = MutableStateFlow(initialAppSort)
+
         override val viewMode: Flow<BrowserViewMode> = state.asStateFlow()
         override val sortOption: Flow<BrowserSortOption> = sortState.asStateFlow()
+        override val displayMode: Flow<BrowserDisplayMode> = displayState.asStateFlow()
+        override val appSortOption: Flow<BrowserAppSortOption> = appSortState.asStateFlow()
+
         val current: BrowserViewMode get() = state.value
         val currentSort: BrowserSortOption get() = sortState.value
+        val currentDisplay: BrowserDisplayMode get() = displayState.value
 
         override suspend fun setViewMode(mode: BrowserViewMode) {
             state.value = mode
@@ -160,6 +208,14 @@ class BrowserViewModelTest {
 
         override suspend fun setSortOption(option: BrowserSortOption) {
             sortState.value = option
+        }
+
+        override suspend fun setDisplayMode(mode: BrowserDisplayMode) {
+            displayState.value = mode
+        }
+
+        override suspend fun setAppSortOption(option: BrowserAppSortOption) {
+            appSortState.value = option
         }
     }
 
@@ -171,6 +227,7 @@ class BrowserViewModelTest {
             directoryPath: String,
             allowedRootPath: String,
             showHidden: Boolean,
+            displayMode: BrowserDisplayMode,
         ): DirectoryResult = when (directoryPath) {
             "/vol" -> DirectoryResult.Success(
                 path = "/vol",
@@ -186,8 +243,23 @@ class BrowserViewModelTest {
                     FileEntry("photo.jpg", "/vol/DCIM/photo.jpg", false, 5_000L, 3_000L),
                 ),
             )
+            "/vol/Pictures/Screenshots" -> DirectoryResult.Success(
+                path = "/vol/Pictures/Screenshots",
+                entries = listOf(
+                    FileEntry("s1.png", "/vol/Pictures/Screenshots/s1.png", false, 2_000L, 4_000L),
+                ),
+            )
             else -> DirectoryResult.NotFound(directoryPath)
         }
+
+        override suspend fun listAppFolders(allowedRootPath: String): DirectoryResult =
+            DirectoryResult.Success(
+                path = allowedRootPath,
+                entries = listOf(
+                    FileEntry("Screenshots", "$allowedRootPath/Pictures/Screenshots", true, 0L, 0L, childCount = 101, appBadge = AppFolderBadge.SCREENSHOTS),
+                    FileEntry("Albums", "$allowedRootPath/DCIM", true, 0L, 0L, childCount = 746, appBadge = AppFolderBadge.ALBUMS),
+                ),
+            )
 
         override suspend fun countDirectChildren(
             directoryPath: String,

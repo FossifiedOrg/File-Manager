@@ -4,6 +4,37 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-010 — Add Featured Mode & App Mode with Dropdown and Badges
+
+- **Component:** `core/model`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, tests
+- **Status:** Implemented and verified
+- **Description:**
+  - Added **Featured mode** and **App mode** alongside **System mode** via a rounded `20.dp` toolbar dropdown (`ToolbarDropdown`, reusing the exact sorting menu design with dimmed open trigger, dividers, and yellow active checkmark).
+  - **Featured mode:** At volume root, shows curated user folders (`DCIM`, `Documents`, `Download`, `Movies`, `Music`, `Pictures`) plus non-hidden root files (e.g., `workspace.zip`); inside subfolders, hides `.dotfiles`.
+  - **App mode:** Discovers non-empty well-known app/media folders (`DCIM` → `Albums`, `Screenshots`, `Screen Recordings`, `Screencasts`, `WhatsApp`, `WhatsApp Business`, `Telegram`, `Instagram`, `Phone Services`, `Downloads`, `Music`, `Videos`, `Documents`, `Pictures`, `Archives`, plus any non-empty `Android/media/<pkg>`) strictly offline with bounded recursive item counts (`maxDepth = 3`, `maxCount = 10,000`, skipping OS-restricted `Android/data` and `Android/obb`).
+    - Clean App mode hub chrome matching the reference screenshot: hides Multi-select checkbox, New folder icon, and breadcrumb bar; shows **`By item count`** / **`By name`** sort dropdown; displays centered app badges (`FolderBadgeIcon`), up to 2-line centered labels, and item counts only.
+    - Tapping an app folder opens its real contents; pressing Back returns straight back to the App mode hub via `appFolderRootPath`.
+    - Clears stale items immediately on display-mode switches so previous mode entries never flash during scans.
+  - Upgraded the `FileCategory.ARCHIVE` icon to a yellow folded ZIP document silhouette with zipper teeth (matching `Camera.zip` in the Featured mode reference).
+  - Persisted `BrowserDisplayMode` and `BrowserAppSortOption` offline in Jetpack DataStore.
+- **Files created:**
+  - `app/src/main/kotlin/org/fossified/filemanager/core/model/BrowserDisplayMode.kt`
+  - `app/src/main/kotlin/org/fossified/filemanager/feature/browser/components/FolderBadgeIcon.kt`
+  - `app/src/test/kotlin/org/fossified/filemanager/core/model/BrowserDisplayModeTest.kt`
+- **Files modified:**
+  - `core/model/FileEntry.kt` (`AppFolderBadge`), `core/model/FileEntrySorter.kt` (`sortAppFolders`)
+  - `core/datastore/BrowserPreferencesDataSource.kt`, `core/data/BrowserPreferencesRepository.kt`, `core/data/OfflineBrowserPreferencesRepository.kt`
+  - `core/storage/FileSystemDataSource.kt`, `core/data/StorageRepository.kt`, `core/data/LocalStorageRepository.kt`
+  - `feature/browser/BrowserUiState.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`, `BrowserRoute.kt`
+  - `feature/browser/components/BrowserToolbar.kt`, `BrowserTopBar.kt`, `BrowserEntryRow.kt`, `BrowserEntryGridTile.kt`, `BrowserEmptyStates.kt`, `BrowserIcons.kt`
+  - `FileSystemDataSourceTest.kt`, `OfflineBrowserPreferencesRepositoryTest.kt`, `BrowserViewModelTest.kt`, `BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (`BUILD SUCCESSFUL`; **55/55** unit tests, **12/12** device tests, `lintDebug` 0 errors / 0 warnings).
+  - After clearing stale entries on display-mode switch in `BrowserViewModel.kt`: `./gradlew assembleRelease testDebugUnitTest lintDebug --no-daemon`: **PASS**. *(Note: `connectedDebugAndroidTest` was not re-run after that 1-state-update polish.)*
+  - Real-device verification on Nokia 4.2: verified mode dropdown, **Featured mode** (`DCIM`, `Documents`, `Download`, `Movies`, `Music`, `Pictures`, `workspace.zip` with folded yellow ZIP badge), **App mode** on both **SD Card** (`Short Videos` 2336, `Archives` 1434, `Video Songs` 17, `Downloads` 4, `Albums` 3, `Screencasts` 3) and **Phone storage** (`Downloads` 5, `Albums` 1), and DataStore persistence across force-stop/relaunch (`631 ms` cold launch, zero app exceptions).
+
 ### CHG-009 — Move Implementation Plans to Ignored `plans/` Folder
 
 - **Component:** Repository layout, `.gitignore`, `README.md`, `docs/ARCHITECTURE.md`

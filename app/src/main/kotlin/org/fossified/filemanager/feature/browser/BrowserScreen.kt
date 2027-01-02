@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.AppFolderBadge
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
@@ -54,27 +57,34 @@ fun BrowserScreen(
     onGrantPermission: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleViewMode: () -> Unit = {},
+    onSelectDisplayMode: (BrowserDisplayMode) -> Unit = {},
     onSelectSortOption: (BrowserSortOption) -> Unit = {},
+    onSelectAppSortOption: (BrowserAppSortOption) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    var lastAppliedSort by remember { mutableStateOf(uiState.sortOption) }
+    var lastAppliedKey by remember {
+        mutableStateOf(Triple(uiState.displayMode, uiState.sortOption, uiState.appSortOption))
+    }
 
-    // Scroll back to top whenever sort order changes so LazyColumn/LazyVerticalGrid
-    // doesn't stay anchored to the previously first keyed item.
-    LaunchedEffect(uiState.sortOption) {
-        if (lastAppliedSort != uiState.sortOption) {
-            lastAppliedSort = uiState.sortOption
+    // Scroll back to top whenever display mode or sort order changes so lists
+    // don't stay anchored to the previously first keyed item.
+    LaunchedEffect(uiState.displayMode, uiState.sortOption, uiState.appSortOption) {
+        val currentKey = Triple(uiState.displayMode, uiState.sortOption, uiState.appSortOption)
+        if (lastAppliedKey != currentKey) {
+            lastAppliedKey = currentKey
             listState.scrollToItem(0)
             gridState.scrollToItem(0)
         }
     }
+
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val containerColor = if (isDark) {
         MaterialTheme.colorScheme.background
     } else {
         MaterialTheme.colorScheme.surface
     }
+    val isAppRoot = uiState.isAppModeRoot
 
     Column(
         modifier = modifier
@@ -85,17 +95,25 @@ fun BrowserScreen(
         BrowserTopBar(
             title = uiState.currentTitle,
             onBackClick = onBackClick,
+            showMultiSelect = !isAppRoot,
         )
         BrowserToolbar(
             viewMode = uiState.viewMode,
+            displayMode = uiState.displayMode,
             sortOption = uiState.sortOption,
+            appSortOption = uiState.appSortOption,
+            isAppModeRoot = isAppRoot,
             onToggleViewMode = onToggleViewMode,
+            onSelectDisplayMode = onSelectDisplayMode,
             onSelectSortOption = onSelectSortOption,
+            onSelectAppSortOption = onSelectAppSortOption,
         )
-        BrowserBreadcrumbBar(
-            breadcrumbs = uiState.breadcrumbs,
-            onBreadcrumbClick = onBreadcrumbClick,
-        )
+        if (!isAppRoot) {
+            BrowserBreadcrumbBar(
+                breadcrumbs = uiState.breadcrumbs,
+                onBreadcrumbClick = onBreadcrumbClick,
+            )
+        }
 
         Box(modifier = Modifier.weight(1f)) {
             when {
@@ -111,7 +129,14 @@ fun BrowserScreen(
                     )
                 }
                 uiState.entries.isEmpty() -> {
-                    BrowserEmptyFolderState()
+                    if (isAppRoot) {
+                        BrowserEmptyFolderState(
+                            title = "No app folders found",
+                            subtitle = "Files created by apps will appear here automatically.",
+                        )
+                    } else {
+                        BrowserEmptyFolderState()
+                    }
                 }
                 uiState.viewMode == BrowserViewMode.LIST -> {
                     LazyColumn(
@@ -127,6 +152,7 @@ fun BrowserScreen(
                             BrowserEntryRow(
                                 entry = entry,
                                 isDark = isDark,
+                                isAppItem = isAppRoot,
                                 onClick = { onEntryClick(entry) },
                             )
                         }
@@ -155,6 +181,7 @@ fun BrowserScreen(
                             BrowserEntryGridTile(
                                 entry = entry,
                                 isDark = isDark,
+                                isAppItem = isAppRoot,
                                 onClick = { onEntryClick(entry) },
                             )
                         }
@@ -171,22 +198,27 @@ fun BrowserScreen(
     }
 }
 
-private val previewEntries = listOf(
-    FileEntry(".vivocrash", "/storage/emulated/0/.vivocrash", true, 0L, 1793059200000L, childCount = 3),
-    FileEntry(".yuetu_unlock", "/storage/emulated/0/.yuetu_unlock", true, 0L, 1796601600000L, childCount = 101),
-    FileEntry("Alarms", "/storage/emulated/0/Alarms", true, 0L, 1791685000000L, childCount = 0),
-    FileEntry("Android", "/storage/emulated/0/Android", true, 0L, 1791685000000L, childCount = 3),
-    FileEntry("Apps", "/storage/emulated/0/Apps", true, 0L, 1798156800000L, childCount = 12),
-    FileEntry("Audiobooks", "/storage/emulated/0/Audiobooks", true, 0L, 1791685000000L, childCount = 0),
-    FileEntry("cache", "/storage/emulated/0/cache", true, 0L, 1798502400000L, childCount = 3),
+private val previewAppEntries = listOf(
+    FileEntry("Albums", "/storage/emulated/0/DCIM", true, 0L, 0L, childCount = 746, appBadge = AppFolderBadge.ALBUMS),
+    FileEntry("Screenshots", "/storage/emulated/0/Pictures/Screenshots", true, 0L, 0L, childCount = 101, appBadge = AppFolderBadge.SCREENSHOTS),
+    FileEntry("Phone Services", "/storage/emulated/0/Recordings", true, 0L, 0L, childCount = 46, appBadge = AppFolderBadge.PHONE_SERVICES),
+    FileEntry("WhatsApp Business", "/storage/emulated/0/Android/media/com.whatsapp.w4b/WhatsApp Business", true, 0L, 0L, childCount = 14, appBadge = AppFolderBadge.WHATSAPP_BUSINESS),
+    FileEntry("Instagram", "/storage/emulated/0/Pictures/Instagram", true, 0L, 0L, childCount = 11, appBadge = AppFolderBadge.INSTAGRAM),
+)
+
+private val previewFeaturedEntries = listOf(
     FileEntry("DCIM", "/storage/emulated/0/DCIM", true, 0L, 1793170000000L, childCount = 4),
     FileEntry("Documents", "/storage/emulated/0/Documents", true, 0L, 1795597000000L, childCount = 1),
-    FileEntry("binary64.bin", "/storage/emulated/0/binary64.bin", false, 277_000L, 1793812680000L),
+    FileEntry("Download", "/storage/emulated/0/Download", true, 0L, 1798848000000L, childCount = 26),
+    FileEntry("Movies", "/storage/emulated/0/Movies", true, 0L, 1798675200000L, childCount = 5),
+    FileEntry("Music", "/storage/emulated/0/Music", true, 0L, 1795824000000L, childCount = 3),
+    FileEntry("Pictures", "/storage/emulated/0/Pictures", true, 0L, 1798135000000L, childCount = 30),
+    FileEntry("Camera.zip", "/storage/emulated/0/Camera.zip", false, 1_680_000_000L, 1798761600000L),
 )
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun BrowserListLightPreview() {
+private fun BrowserAppModePreview() {
     FileManagerTheme(themeMode = ThemeMode.LIGHT) {
         BrowserScreen(
             uiState = BrowserUiState(
@@ -196,8 +228,9 @@ private fun BrowserListLightPreview() {
                 currentPath = "/storage/emulated/0",
                 currentTitle = "Phone storage",
                 breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                entries = previewEntries,
-                viewMode = BrowserViewMode.LIST,
+                entries = previewAppEntries,
+                viewMode = BrowserViewMode.GRID,
+                displayMode = BrowserDisplayMode.APP,
             ),
             onBackClick = {},
             onBreadcrumbClick = {},
@@ -210,7 +243,7 @@ private fun BrowserListLightPreview() {
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun BrowserGridLightPreview() {
+private fun BrowserFeaturedModePreview() {
     FileManagerTheme(themeMode = ThemeMode.LIGHT) {
         BrowserScreen(
             uiState = BrowserUiState(
@@ -220,32 +253,9 @@ private fun BrowserGridLightPreview() {
                 currentPath = "/storage/emulated/0",
                 currentTitle = "Phone storage",
                 breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                entries = previewEntries,
+                entries = previewFeaturedEntries,
                 viewMode = BrowserViewMode.GRID,
-            ),
-            onBackClick = {},
-            onBreadcrumbClick = {},
-            onEntryClick = {},
-            onRetry = {},
-            onGrantPermission = {},
-        )
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun BrowserGridAmoledPreview() {
-    FileManagerTheme(themeMode = ThemeMode.AMOLED) {
-        BrowserScreen(
-            uiState = BrowserUiState(
-                volumeId = "primary",
-                volumeLabel = "Phone storage",
-                rootPath = "/storage/emulated/0",
-                currentPath = "/storage/emulated/0",
-                currentTitle = "Phone storage",
-                breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                entries = previewEntries,
-                viewMode = BrowserViewMode.GRID,
+                displayMode = BrowserDisplayMode.FEATURED,
             ),
             onBackClick = {},
             onBreadcrumbClick = {},

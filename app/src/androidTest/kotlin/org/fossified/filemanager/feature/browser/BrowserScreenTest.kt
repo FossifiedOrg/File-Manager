@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.fossified.filemanager.core.designsystem.theme.FileManagerTheme
+import org.fossified.filemanager.core.model.AppFolderBadge
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 import org.fossified.filemanager.core.model.FileEntry
@@ -168,5 +171,49 @@ class BrowserScreenTest {
 
         composeRule.onNodeWithText("Largest first").performClick()
         assertEquals(BrowserSortOption.LARGEST_FIRST, selectedOption)
+    }
+
+    @Test
+    fun opensDisplayModeDropdownAndSelectsAppMode() {
+        var selectedMode: BrowserDisplayMode? = null
+        val appEntries = listOf(
+            FileEntry("Albums", "/storage/emulated/0/DCIM", true, 0L, 0L, childCount = 746, appBadge = AppFolderBadge.ALBUMS),
+            FileEntry("Instagram", "/storage/emulated/0/Pictures/Instagram", true, 0L, 0L, childCount = 11, appBadge = AppFolderBadge.INSTAGRAM),
+        )
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0",
+                        currentTitle = "Phone storage",
+                        breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
+                        entries = appEntries,
+                        viewMode = BrowserViewMode.GRID,
+                        displayMode = BrowserDisplayMode.APP,
+                        appSortOption = BrowserAppSortOption.BY_ITEM_COUNT,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = {},
+                    onGrantPermission = {},
+                    onSelectDisplayMode = { selectedMode = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Albums").assertIsDisplayed()
+        composeRule.onNodeWithText("746").assertIsDisplayed()
+        composeRule.onNodeWithText("By item count").assertIsDisplayed()
+
+        composeRule.onNodeWithText("App mode").performClick()
+        composeRule.onNodeWithText("Featured mode").assertIsDisplayed()
+        composeRule.onNodeWithText("System mode").assertIsDisplayed()
+        composeRule.onNodeWithText("Featured mode").performClick()
+        assertEquals(BrowserDisplayMode.FEATURED, selectedMode)
     }
 }

@@ -28,11 +28,12 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2026-12-31, CHG-008)
+## Latest Verified Results (2027-01-02, CHG-010)
 
 - `assembleDebug`: **PASS**
 - `assembleRelease`: **PASS**
-- `testDebugUnitTest`: **PASS** (47/47 — added `BrowserSortOptionTest` 4, `FileEntrySorterTest` 6, `OfflineBrowserPreferencesRepositoryTest` +1, `BrowserViewModelTest` +1)
-- `connectedDebugAndroidTest`: **PASS** (11/11 on Nokia 4.2 — added `BrowserScreenTest` +1, extended `BrowserPreferencesDataSourceTest`)
+- `testDebugUnitTest`: **PASS** (55/55 — added `BrowserDisplayModeTest` 4, `FileSystemDataSourceTest` +2, `OfflineBrowserPreferencesRepositoryTest` +1, `BrowserViewModelTest` +1)
+- `connectedDebugAndroidTest`: **PASS** (12/12 on Nokia 4.2 — added `BrowserScreenTest` +1)
 - `lintDebug`: **PASS** (0 errors, 0 warnings; 5 baseline informational notices)
-- Real-device verification on Nokia 4.2 (Android 11): verified sort dropdown UI (dimmed trigger, rounded card, yellow active checkmark, 6 exact options), live re-sorting (`Newest first` moved `Download` ahead of `DCIM`), and DataStore persistence across force-stop/relaunch (zero app exceptions in `logcat`).
+- Post-polish rebuild (`entries` cleared on display-mode switch): `assembleRelease testDebugUnitTest lintDebug` **PASS**
+- Real-device verification on Nokia 4.2 (Android 11): verified mode dropdown, **Featured mode** (`workspace.zip` folded ZIP badge), **App mode** on both **SD Card** and **Phone storage**, and DataStore persistence across force-stop/relaunch (`631 ms` cold launch, zero app exceptions in `logcat`).

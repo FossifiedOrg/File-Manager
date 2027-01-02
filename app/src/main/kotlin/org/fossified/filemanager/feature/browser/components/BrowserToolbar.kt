@@ -30,20 +30,25 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.fossified.filemanager.core.designsystem.theme.DashboardFilesActiveYellow
+import org.fossified.filemanager.core.model.BrowserAppSortOption
+import org.fossified.filemanager.core.model.BrowserDisplayMode
 import org.fossified.filemanager.core.model.BrowserSortOption
 import org.fossified.filemanager.core.model.BrowserViewMode
 
 /**
- * Toolbar chrome matching the reference layouts.
- * Sort dropdown and view mode toggle (list/grid) are interactive and persisted;
- * mode dropdown and new folder remain visual placeholders for later phases.
+ * Toolbar chrome matching the reference screenshots for System, Featured, and App modes.
  */
 @Composable
 fun BrowserToolbar(
     viewMode: BrowserViewMode,
+    displayMode: BrowserDisplayMode,
     sortOption: BrowserSortOption,
+    appSortOption: BrowserAppSortOption,
+    isAppModeRoot: Boolean,
     onToggleViewMode: () -> Unit,
+    onSelectDisplayMode: (BrowserDisplayMode) -> Unit,
     onSelectSortOption: (BrowserSortOption) -> Unit,
+    onSelectAppSortOption: (BrowserAppSortOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val toggleDescription = if (viewMode == BrowserViewMode.LIST) {
@@ -60,24 +65,49 @@ fun BrowserToolbar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            DropdownLabelPlaceholder(text = "System mode")
-            SortDropdownTrigger(
-                selectedOption = sortOption,
-                onSelectOption = onSelectSortOption,
+            ToolbarDropdown(
+                selectedLabel = displayMode.label,
+                contentDesc = "Display mode: ${displayMode.label}",
+                items = BrowserDisplayMode.entries,
+                itemLabel = { it.label },
+                isSelected = { it == displayMode },
+                onSelect = onSelectDisplayMode,
             )
+
+            if (isAppModeRoot) {
+                ToolbarDropdown(
+                    selectedLabel = appSortOption.label,
+                    contentDesc = "Sort options: ${appSortOption.label}",
+                    items = BrowserAppSortOption.entries,
+                    itemLabel = { it.label },
+                    isSelected = { it == appSortOption },
+                    onSelect = onSelectAppSortOption,
+                )
+            } else {
+                ToolbarDropdown(
+                    selectedLabel = sortOption.label,
+                    contentDesc = "Sort options: ${sortOption.label}",
+                    items = BrowserSortOption.entries,
+                    itemLabel = { it.label },
+                    isSelected = { it == sortOption },
+                    onSelect = onSelectSortOption,
+                )
+            }
         }
 
-        IconButton(
-            onClick = {},
-            modifier = Modifier.semantics { contentDescription = "New folder" },
-        ) {
-            NewFolderGlyph(
-                tint = MaterialTheme.colorScheme.onSurface,
-                size = 20.dp,
-            )
+        if (!isAppModeRoot) {
+            IconButton(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = "New folder" },
+            ) {
+                NewFolderGlyph(
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    size = 20.dp,
+                )
+            }
         }
 
         IconButton(
@@ -100,9 +130,13 @@ fun BrowserToolbar(
 }
 
 @Composable
-private fun SortDropdownTrigger(
-    selectedOption: BrowserSortOption,
-    onSelectOption: (BrowserSortOption) -> Unit,
+private fun <T> ToolbarDropdown(
+    selectedLabel: String,
+    contentDesc: String,
+    items: List<T>,
+    itemLabel: (T) -> String,
+    isSelected: (T) -> Boolean,
+    onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -113,11 +147,11 @@ private fun SortDropdownTrigger(
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = 2.dp, vertical = 6.dp)
-                .semantics { contentDescription = "Sort options: ${selectedOption.label}" },
+                .semantics { contentDescription = contentDesc },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = selectedOption.label,
+                text = selectedLabel,
                 color = if (expanded) {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                 } else {
@@ -125,6 +159,7 @@ private fun SortDropdownTrigger(
                 },
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
             )
             Spacer(modifier = Modifier.width(3.dp))
             SortChevronPairGlyph(
@@ -147,32 +182,32 @@ private fun SortDropdownTrigger(
             shadowElevation = 8.dp,
             modifier = Modifier.widthIn(min = 212.dp),
         ) {
-            BrowserSortOption.entries.forEachIndexed { index, option ->
-                val isSelected = option == selectedOption
+            items.forEachIndexed { index, option ->
+                val active = isSelected(option)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             expanded = false
-                            if (!isSelected) {
-                                onSelectOption(option)
+                            if (!active) {
+                                onSelect(option)
                             }
                         }
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = option.label,
-                        color = if (isSelected) {
+                        text = itemLabel(option),
+                        color = if (active) {
                             DashboardFilesActiveYellow
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
                         fontSize = 15.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         modifier = Modifier.weight(1f),
                     )
-                    if (isSelected) {
+                    if (active) {
                         Spacer(modifier = Modifier.width(12.dp))
                         CheckGlyph(
                             tint = DashboardFilesActiveYellow,
@@ -180,7 +215,7 @@ private fun SortDropdownTrigger(
                         )
                     }
                 }
-                if (index < BrowserSortOption.entries.lastIndex) {
+                if (index < items.lastIndex) {
                     HorizontalDivider(
                         thickness = 0.75.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
@@ -188,28 +223,5 @@ private fun SortDropdownTrigger(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DropdownLabelPlaceholder(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Spacer(modifier = Modifier.width(3.dp))
-        SortChevronPairGlyph(
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            size = 13.dp,
-        )
     }
 }

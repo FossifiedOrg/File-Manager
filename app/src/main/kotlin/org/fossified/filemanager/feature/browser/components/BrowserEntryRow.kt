@@ -29,6 +29,7 @@ fun BrowserEntryRow(
     isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isAppItem: Boolean = false,
 ) {
     val formattedDate = remember(entry.lastModifiedMillis) {
         DateFormatter.formatTimestamp(entry.lastModifiedMillis)
@@ -45,7 +46,11 @@ fun BrowserEntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (entry.isDirectory) {
-            FolderRowIcon(folderName = entry.name, size = 42.dp)
+            FolderRowIcon(
+                folderName = entry.name,
+                size = 42.dp,
+                appBadge = entry.appBadge,
+            )
         } else {
             FileRowIcon(category = entry.category, isDark = isDark, size = 42.dp)
         }
@@ -61,22 +66,24 @@ fun BrowserEntryRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formattedDate,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                )
-                if (formattedSize != null) {
-                    Spacer(modifier = Modifier.width(12.dp))
+            if (!isAppItem) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = formattedSize,
+                        text = formattedDate,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         maxLines = 1,
                     )
+                    if (formattedSize != null) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = formattedSize,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
