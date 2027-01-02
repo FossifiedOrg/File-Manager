@@ -4,6 +4,25 @@ All notable changes to FOSSIFIED File Manager are recorded here in chronological
 
 ## [0.1.0] - 2026-12-30
 
+### CHG-012 — Match Empty Folder State, Chrome & Refresh Button to Reference
+
+- **Component:** `feature/browser` (`BrowserEmptyStates`, `BrowserTopBar`, `BrowserToolbar`, `BrowserBreadcrumbBar`, `BrowserScreen`), `BrowserScreenTest`
+- **Status:** Implemented and verified
+- **Description:**
+  - Replaced the empty-folder illustration with `EmptyDocumentGlyph` (outlined rounded document with a darker folded top-right corner triangle, theme-aware for Light, Dark, and AMOLED modes).
+  - Updated `BrowserEmptyFolderState` to display **`No content`** and a rounded full-pill **`Refresh`** button (yellow `#EAB800` text, subtle hairline border) wired to `viewModel::refresh`.
+  - Simplified empty-folder chrome (when truly empty in `System mode`): hides `Clean`, `Select items`, mode/sort dropdowns, and list/grid toggle while keeping `Search` and `New folder` visible. In `Featured mode`, keeps the mode dropdown accessible so users can reveal hidden dotfiles.
+  - Highlighted parent breadcrumbs in yellow with a filled right-pointing triangle separator (`▸`) when viewing an empty folder.
+- **Files modified:**
+  - `feature/browser/components/BrowserEmptyStates.kt`, `BrowserTopBar.kt`, `BrowserToolbar.kt`, `BrowserBreadcrumbBar.kt`
+  - `feature/browser/BrowserScreen.kt`
+  - `app/src/androidTest/kotlin/org/fossified/filemanager/feature/browser/BrowserScreenTest.kt`
+  - `CHANGELOG.md`, `docs/TESTING.md`
+- **Dependencies affected:** None.
+- **Tests performed:**
+  - `./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug connectedDebugAndroidTest --no-daemon`: **PASS** (**73/73** unit tests, **14/14** device tests on Nokia 4.2, `lintDebug` 0 errors / 0 new warnings).
+  - Real-device verification on Nokia 4.2 (`Alarms` folder): visually verified empty state screenshot (`Search` + `New folder` only, yellow parent crumb + `▸`, `EmptyDocumentGlyph`, `No content`, `Refresh` pill) and live `Refresh` detection when a file was added and later removed.
+
 ### CHG-011 — Add Multi-Select Mode, System Warning Pill, Bottom Action Bar & Overflow Menu
 
 - **Component:** `core/common`, `core/model`, `core/security`, `core/datastore`, `core/data`, `core/storage`, `feature/browser`, `navigation`, `MainActivity`, `AndroidManifest.xml`, tests

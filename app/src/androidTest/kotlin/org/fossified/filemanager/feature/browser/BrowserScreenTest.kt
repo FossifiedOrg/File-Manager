@@ -150,7 +150,9 @@ class BrowserScreenTest {
                         currentPath = "/storage/emulated/0",
                         currentTitle = "Phone storage",
                         breadcrumbs = listOf(BreadcrumbItem("Phone storage", "/storage/emulated/0")),
-                        entries = emptyList(),
+                        entries = listOf(
+                            FileEntry("Notes.txt", "/storage/emulated/0/Notes.txt", false, 128L, 1_793_170_000_000L),
+                        ),
                         sortOption = BrowserSortOption.BY_NAME,
                     ),
                     onBackClick = {},
@@ -265,5 +267,48 @@ class BrowserScreenTest {
         composeRule.onNodeWithText("Tags").assertIsDisplayed()
         composeRule.onNodeWithText("Home screen shortcuts").assertIsDisplayed()
         composeRule.onNodeWithText("Details").assertIsDisplayed()
+    }
+
+    @Test
+    fun rendersEmptyFolderNoContentAndRefreshButton() {
+        var refreshed = false
+
+        composeRule.setContent {
+            FileManagerTheme(themeMode = ThemeMode.LIGHT) {
+                BrowserScreen(
+                    uiState = BrowserUiState(
+                        volumeId = "primary",
+                        volumeLabel = "Phone storage",
+                        rootPath = "/storage/emulated/0",
+                        currentPath = "/storage/emulated/0/Podcasts",
+                        currentTitle = "Podcasts",
+                        breadcrumbs = listOf(
+                            BreadcrumbItem("Phone storage", "/storage/emulated/0"),
+                            BreadcrumbItem("Podcasts", "/storage/emulated/0/Podcasts"),
+                        ),
+                        entries = emptyList(),
+                        displayMode = BrowserDisplayMode.SYSTEM,
+                    ),
+                    onBackClick = {},
+                    onBreadcrumbClick = {},
+                    onEntryClick = {},
+                    onRetry = { refreshed = true },
+                    onGrantPermission = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Search").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("New folder").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Clean").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Select items").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Switch to grid view").assertDoesNotExist()
+        composeRule.onNodeWithText("System mode").assertDoesNotExist()
+        composeRule.onNodeWithText("By name").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Phone storage").assertIsDisplayed()
+        composeRule.onNodeWithText("No content").assertIsDisplayed()
+        composeRule.onNodeWithText("Refresh").assertIsDisplayed().performClick()
+        assertTrue(refreshed)
     }
 }

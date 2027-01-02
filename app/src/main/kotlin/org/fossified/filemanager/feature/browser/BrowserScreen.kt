@@ -122,6 +122,13 @@ fun BrowserScreen(
         MaterialTheme.colorScheme.surface
     }
     val isAppRoot = uiState.isAppModeRoot
+    val isEmptyFolder = !uiState.isLoading &&
+        uiState.errorKind == null &&
+        uiState.entries.isEmpty() &&
+        !isAppRoot &&
+        !uiState.selectionMode
+    // Keep the mode dropdown accessible in Featured mode so users can still reveal hidden dotfiles.
+    val hideEmptyDropdowns = isEmptyFolder && uiState.displayMode == BrowserDisplayMode.SYSTEM
     val showBottomBar = uiState.selectionMode || uiState.clipboard != null
 
     Column(
@@ -141,7 +148,8 @@ fun BrowserScreen(
             BrowserTopBar(
                 title = uiState.currentTitle,
                 onBackClick = onBackClick,
-                showMultiSelect = !isAppRoot,
+                showClean = !isEmptyFolder,
+                showMultiSelect = !isAppRoot && !isEmptyFolder,
                 onMultiSelectClick = onEnterSelectionMode,
             )
         }
@@ -157,12 +165,15 @@ fun BrowserScreen(
             onSelectSortOption = onSelectSortOption,
             onSelectAppSortOption = onSelectAppSortOption,
             enabled = !uiState.selectionMode,
+            showDropdowns = !hideEmptyDropdowns,
+            showViewToggle = !isEmptyFolder,
         )
 
         if (!isAppRoot) {
             BrowserBreadcrumbBar(
                 breadcrumbs = uiState.breadcrumbs,
                 onBreadcrumbClick = onBreadcrumbClick,
+                highlightParents = isEmptyFolder,
             )
         }
 
@@ -184,9 +195,10 @@ fun BrowserScreen(
                         BrowserEmptyFolderState(
                             title = "No app folders found",
                             subtitle = "Files created by apps will appear here automatically.",
+                            onRefresh = onRetry,
                         )
                     } else {
-                        BrowserEmptyFolderState()
+                        BrowserEmptyFolderState(onRefresh = onRetry)
                     }
                 }
                 uiState.viewMode == BrowserViewMode.LIST -> {

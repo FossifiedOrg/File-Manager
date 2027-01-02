@@ -52,6 +52,8 @@ fun BrowserToolbar(
     onSelectAppSortOption: (BrowserAppSortOption) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    showDropdowns: Boolean = true,
+    showViewToggle: Boolean = true,
 ) {
     val toggleDescription = if (viewMode == BrowserViewMode.LIST) {
         "Switch to grid view"
@@ -71,36 +73,38 @@ fun BrowserToolbar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            ToolbarDropdown(
-                selectedLabel = displayMode.label,
-                contentDesc = "Display mode: ${displayMode.label}",
-                items = BrowserDisplayMode.entries,
-                itemLabel = { it.label },
-                isSelected = { it == displayMode },
-                onSelect = onSelectDisplayMode,
-                enabled = enabled,
-            )
+            if (showDropdowns) {
+                ToolbarDropdown(
+                    selectedLabel = displayMode.label,
+                    contentDesc = "Display mode: ${displayMode.label}",
+                    items = BrowserDisplayMode.entries,
+                    itemLabel = { it.label },
+                    isSelected = { it == displayMode },
+                    onSelect = onSelectDisplayMode,
+                    enabled = enabled,
+                )
 
-            if (isAppModeRoot) {
-                ToolbarDropdown(
-                    selectedLabel = appSortOption.label,
-                    contentDesc = "Sort options: ${appSortOption.label}",
-                    items = BrowserAppSortOption.entries,
-                    itemLabel = { it.label },
-                    isSelected = { it == appSortOption },
-                    onSelect = onSelectAppSortOption,
-                    enabled = enabled,
-                )
-            } else {
-                ToolbarDropdown(
-                    selectedLabel = sortOption.label,
-                    contentDesc = "Sort options: ${sortOption.label}",
-                    items = BrowserSortOption.entries,
-                    itemLabel = { it.label },
-                    isSelected = { it == sortOption },
-                    onSelect = onSelectSortOption,
-                    enabled = enabled,
-                )
+                if (isAppModeRoot) {
+                    ToolbarDropdown(
+                        selectedLabel = appSortOption.label,
+                        contentDesc = "Sort options: ${appSortOption.label}",
+                        items = BrowserAppSortOption.entries,
+                        itemLabel = { it.label },
+                        isSelected = { it == appSortOption },
+                        onSelect = onSelectAppSortOption,
+                        enabled = enabled,
+                    )
+                } else {
+                    ToolbarDropdown(
+                        selectedLabel = sortOption.label,
+                        contentDesc = "Sort options: ${sortOption.label}",
+                        items = BrowserSortOption.entries,
+                        itemLabel = { it.label },
+                        isSelected = { it == sortOption },
+                        onSelect = onSelectSortOption,
+                        enabled = enabled,
+                    )
+                }
             }
         }
 
@@ -117,21 +121,23 @@ fun BrowserToolbar(
             }
         }
 
-        IconButton(
-            onClick = onToggleViewMode,
-            enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = toggleDescription },
-        ) {
-            if (viewMode == BrowserViewMode.LIST) {
-                GridViewGlyph(
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    size = 18.dp,
-                )
-            } else {
-                ListViewGlyph(
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    size = 19.dp,
-                )
+        if (showViewToggle) {
+            IconButton(
+                onClick = onToggleViewMode,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = toggleDescription },
+            ) {
+                if (viewMode == BrowserViewMode.LIST) {
+                    GridViewGlyph(
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        size = 18.dp,
+                    )
+                } else {
+                    ListViewGlyph(
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        size = 19.dp,
+                    )
+                }
             }
         }
     }

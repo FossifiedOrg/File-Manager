@@ -28,7 +28,15 @@
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Latest Verified Results (2027-01-02, CHG-011)
+## Latest Verified Results (2027-01-02, CHG-012)
+
+- `assembleDebug` & `assembleRelease`: **PASS**
+- `testDebugUnitTest`: **PASS** (**73/73**)
+- `connectedDebugAndroidTest`: **PASS** (**14/14** on Nokia 4.2 — added `rendersEmptyFolderNoContentAndRefreshButton`)
+- `lintDebug`: **PASS** (0 errors, 0 new warnings; 5 baseline informational notices)
+- Real-device verification on Nokia 4.2 (`Alarms` empty folder): visually matched `No content` document icon, yellow `Refresh` pill, `Search`/`New folder`-only chrome, yellow parent breadcrumb + `▸`, and live `Refresh` round-trip.
+
+### Previous Baseline (2027-01-02, CHG-011)
 
 - `assembleDebug`: **PASS**
 - `assembleRelease`: **PASS** (R8-shrunk signed APK: `2.8 MB`)

@@ -29,6 +29,7 @@ fun BrowserTopBar(
     title: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showClean: Boolean = true,
     showMultiSelect: Boolean = true,
     onMultiSelectClick: () -> Unit = {},
 ) {
@@ -71,14 +72,16 @@ fun BrowserTopBar(
             )
         }
 
-        IconButton(
-            onClick = {},
-            modifier = Modifier.semantics { contentDescription = "Clean" },
-        ) {
-            CleanupGlyph(
-                tint = MaterialTheme.colorScheme.onSurface,
-                size = 22.dp,
-            )
+        if (showClean) {
+            IconButton(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = "Clean" },
+            ) {
+                CleanupGlyph(
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    size = 22.dp,
+                )
+            }
         }
 
         if (showMultiSelect) {
